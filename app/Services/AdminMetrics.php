@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\Service;
 use App\Models\StaffProfile;
 use App\Models\Style;
+use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -27,17 +28,22 @@ use Illuminate\Support\Facades\DB;
 final class AdminMetrics
 {
     /**
+     * @param  bool  $withMoney  Whether the viewer may see booked value. A
+     *                           receptionist reads this screen to work the
+     *                           desk and has no business reading the shop's
+     *                           takings off it, so the figures are left out
+     *                           of the payload rather than hidden in the UI.
      * @return array<string, mixed>
      */
-    public function forBranch(?Branch $branch): array
+    public function forBranch(?Branch $branch, bool $withMoney = true): array
     {
         $timezone = $branch?->timezone ?: config('app.timezone');
         $today = Carbon::now($timezone);
 
         return [
             'catalog' => $this->catalogCounts($branch),
-            'today' => $this->window($branch, $today->copy()->startOfDay(), $today->copy()->endOfDay(), $timezone),
-            'week' => $this->window($branch, $today->copy()->startOfWeek(), $today->copy()->endOfWeek(), $timezone),
+            'today' => $this->window($branch, $today->copy()->startOfDay(), $today->copy()->endOfDay(), $timezone, $withMoney),
+            'week' => $this->window($branch, $today->copy()->startOfWeek(), $today->copy()->endOfWeek(), $timezone, $withMoney),
             'upcoming' => $this->upcomingCount($branch),
             'clients' => $this->clientStats(),
             'loyalty' => [
@@ -45,8 +51,8 @@ final class AdminMetrics
                 'issued' => (int) LoyaltyLedger::query()->where('points', '>', 0)->sum('points'),
             ],
             'charts' => [
-                'bookings_by_day' => $this->bookingsByDay($branch, $timezone),
-                'top_services' => $this->topServices($branch),
+                'bookings_by_day' => $this->bookingsByDay($branch, $timezone, $withMoney),
+                'top_services' => $this->topServices($branch, $withMoney),
                 'by_status' => $this->byStatus($branch),
                 'channel' => $this->byType($branch),
             ],
@@ -85,9 +91,9 @@ final class AdminMetrics
     }
 
     /**
-     * @return array{bookings: int, completed: int, value: array<string, mixed>}
+     * @return array{bookings: int, completed: int, value: array<string, mixed>|null}
      */
-    private function window(?Branch $branch, Carbon $from, Carbon $to, string $timezone): array
+    private function window(?Branch $branch, Carbon $from, Carbon $to, string $timezone, bool $withMoney): array
     {
         $inWindow = fn () => $this->scoped($branch)
             ->whereBetween('scheduled_start_at', [$from->copy()->utc(), $to->copy()->utc()]);
@@ -100,10 +106,12 @@ final class AdminMetrics
         return [
             'bookings' => (clone $live)->count(),
             'completed' => $inWindow()->where('status', AppointmentStatus::Completed->value)->count(),
-            'value' => Money::ofCents(
-                (int) (clone $live)->sum('total_cents'),
-                config('magnetic.default_currency'),
-            )->toArray(),
+            'value' => $withMoney
+                ? Money::ofCents(
+                    (int) (clone $live)->sum('total_cents'),
+                    config('magnetic.default_currency'),
+                )->toArray()
+                : null,
         ];
     }
 
@@ -136,7 +144,7 @@ final class AdminMetrics
      *
      * @return array<int, array{label: string, date: string, count: int, value: int}>
      */
-    private function bookingsByDay(?Branch $branch, string $timezone): array
+    private function bookingsByDay(?Branch $branch, string $timezone, bool $withMoney = true): array
     {
         $start = Carbon::now($timezone)->startOfDay()->subDays(6);
 
@@ -174,7 +182,7 @@ final class AdminMetrics
                 'label' => $day->format('D j'),
                 'date' => $date,
                 'count' => $buckets[$date]['count'] ?? 0,
-                'value' => $buckets[$date]['value'] ?? 0,
+                'value' => $withMoney ? ($buckets[$date]['value'] ?? 0) : 0,
             ];
         }
 
@@ -184,7 +192,7 @@ final class AdminMetrics
     /**
      * @return array<int, array{name: string, count: int, value: int}>
      */
-    private function topServices(?Branch $branch): array
+    private function topServices(?Branch $branch, bool $withMoney = true): array
     {
         // The query builder rather than Eloquent: this is an aggregate, and
         // hydrating models for counted rows would be wasted work.
@@ -209,7 +217,7 @@ final class AdminMetrics
             ->map(fn (object $row): array => [
                 'name' => (string) $row->name,
                 'count' => (int) $row->booked,
-                'value' => (int) $row->value,
+                'value' => $withMoney ? (int) $row->value : 0,
             ])
             ->all();
     }
@@ -258,6 +266,52 @@ final class AdminMetrics
             ->filter(fn (array $row): bool => $row['value'] > 0)
             ->values()
             ->all();
+    }
+
+    /**
+     * @return Builder<Appointment>
+     */
+    /**
+     * What one barber has in front of them today.
+     *
+     * This is the whole of the dashboard for somebody who may only see their
+     * own diary. It deliberately carries no client phone numbers: a barber
+     * does not hold client.contact.view.
+     *
+     * @return array{date: string, bookings: array<int, array{id: int, time: string, client: string, status: string, services: string}>}
+     */
+    public function ownDay(User $user, ?Branch $branch): array
+    {
+        $timezone = $branch?->timezone ?: config('app.timezone');
+        $today = Carbon::now($timezone);
+
+        $appointments = $this->scoped($branch)
+            ->where('staff_id', $user->id)
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+                AppointmentStatus::NoShow->value,
+            ])
+            ->whereBetween('scheduled_start_at', [
+                $today->copy()->startOfDay()->utc(),
+                $today->copy()->endOfDay()->utc(),
+            ])
+            ->with(['client:id,name', 'services:id,appointment_id,name_snapshot'])
+            ->orderBy('scheduled_start_at')
+            ->get();
+
+        return [
+            'date' => $today->toDateString(),
+            'bookings' => $appointments->map(fn (Appointment $appointment): array => [
+                'id' => $appointment->id,
+                'time' => $appointment->scheduled_start_at
+                    ?->copy()->timezone($timezone)->format('H:i') ?? '',
+                'client' => $appointment->client->name ?? 'Walk in',
+                'status' => $appointment->status->label(),
+                'services' => $appointment->services
+                    ->pluck('name_snapshot')
+                    ->implode(', '),
+            ])->all(),
+        ];
     }
 
     /**

@@ -12,6 +12,14 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Whether this user belongs behind the admin at all. */
+    is_staff: boolean;
+    /**
+     * The permissions the sidebar asks about, keyed by name. Resolved on the
+     * server for the branch the user is acting in, so it is already branch
+     * aware by the time it reaches the client.
+     */
+    can: Record<string, boolean>;
 };
 
 export type Passkey = {

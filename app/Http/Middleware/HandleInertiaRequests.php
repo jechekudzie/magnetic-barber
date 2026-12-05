@@ -80,6 +80,52 @@ class HandleInertiaRequests extends Middleware
             ->count();
     }
 
+    /**
+     * Every permission the admin sidebar asks about, in one place.
+     *
+     * The sidebar must never offer a page that answers 403, so each entry
+     * here is the exact permission the matching route is gated on in
+     * routes/web.php. Resolved through can() rather than read off the role,
+     * because super-admin holds no permissions and bypasses the gates.
+     *
+     * @var list<string>
+     */
+    public const NAV_PERMISSIONS = [
+        'appointment.checkin',
+        'appointment.view.branch',
+        'client.view',
+        'payment.take',
+        'staff.commission.view',
+        'price.view',
+        'service.view',
+        'plan.manage',
+        'loyalty.view',
+        'staff.view',
+        'review.view',
+        'branch.view',
+        'report.view.branch',
+    ];
+
+    /**
+     * @return array<string, bool>
+     */
+    private function abilities(Request $request): array
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return [];
+        }
+
+        $abilities = [];
+
+        foreach (self::NAV_PERMISSIONS as $permission) {
+            $abilities[$permission] = $user->can($permission);
+        }
+
+        return $abilities;
+    }
+
     public function share(Request $request): array
     {
         return [
@@ -90,6 +136,8 @@ class HandleInertiaRequests extends Middleware
                 // Which door "My account" opens. Staff and clients share a
                 // users table, so the header cannot work it out on its own.
                 'is_staff' => $request->user()?->isStaff() ?? false,
+                // What the sidebar is allowed to show them.
+                'can' => $this->abilities($request),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'counts' => [

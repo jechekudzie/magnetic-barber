@@ -13,4 +13,18 @@ export type NavItem = {
     isActive?: boolean;
     /** Key into the shared `counts` prop, rendered as a badge. */
     badge?: string;
+    /**
+     * The permission this item's route is gated on. Left out, the item shows
+     * to anyone who can reach the admin at all.
+     */
+    permission?: string;
+};
+
+/**
+ * A labelled run of nav items. The label is what somebody is doing, not the
+ * table behind it, and a group whose every item is hidden renders nothing.
+ */
+export type NavGroup = {
+    label: string;
+    items: NavItem[];
 };

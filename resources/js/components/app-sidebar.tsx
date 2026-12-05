@@ -31,33 +31,129 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import type { NavGroup } from '@/types';
 
 /**
- * Grouped by what a manager does, not by table name: the shop floor first,
- * then what it sells, then who sells it.
+ * Grouped by what somebody is doing, not by table name, and every item
+ * carries the permission its route is gated on in routes/web.php.
+ *
+ * Those two things are the same list on purpose: a barber who opens the
+ * admin should see the handful of pages that will actually load for him, not
+ * fifteen links where eleven answer 403. The permission strings have to stay
+ * in step with HandleInertiaRequests::NAV_PERMISSIONS, which is what the
+ * server resolves and shares; a test asserts the two agree.
  */
-const mainNavItems: NavItem[] = [
-    { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-    { title: 'Front desk', href: '/admin/desk', icon: UserSearch },
-    { title: 'Bookings', href: '/admin/bookings', icon: CalendarCheck },
-    { title: 'Reminders', href: '/admin/reminders', icon: BellRing, badge: 'reminders' },
-    { title: 'Till', href: '/admin/till', icon: Banknote, badge: 'till' },
-    { title: 'Earnings', href: '/admin/earnings', icon: TrendingUp },
-    { title: 'Pricing', href: '/admin/pricing', icon: Wallet },
-    { title: 'Services', href: '/admin/services', icon: Tags },
-    { title: 'Categories', href: '/admin/categories', icon: FolderTree },
-    { title: 'Style gallery', href: '/admin/styles', icon: Scissors },
-    { title: 'Plans', href: '/admin/plans', icon: CalendarRange },
-    { title: 'Loyalty', href: '/admin/loyalty', icon: Gem },
-    { title: 'Team', href: '/admin/team', icon: Users },
-    { title: 'Reviews', href: '/admin/reviews', icon: Star },
-    { title: 'Branches', href: '/admin/branches', icon: MapPin },
+const navGroups: NavGroup[] = [
+    {
+        label: 'The floor',
+        items: [
+            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+            {
+                title: 'Front desk',
+                href: '/admin/desk',
+                icon: UserSearch,
+                permission: 'appointment.checkin',
+            },
+            {
+                title: 'Bookings',
+                href: '/admin/bookings',
+                icon: CalendarCheck,
+                permission: 'appointment.view.branch',
+            },
+            {
+                title: 'Reminders',
+                href: '/admin/reminders',
+                icon: BellRing,
+                badge: 'reminders',
+                permission: 'client.view',
+            },
+        ],
+    },
+    {
+        label: 'Money',
+        items: [
+            {
+                title: 'Till',
+                href: '/admin/till',
+                icon: Banknote,
+                badge: 'till',
+                permission: 'payment.take',
+            },
+            {
+                title: 'Earnings',
+                href: '/admin/earnings',
+                icon: TrendingUp,
+                permission: 'staff.commission.view',
+            },
+            {
+                title: 'Pricing',
+                href: '/admin/pricing',
+                icon: Wallet,
+                permission: 'price.view',
+            },
+        ],
+    },
+    {
+        label: 'What we sell',
+        items: [
+            {
+                title: 'Services',
+                href: '/admin/services',
+                icon: Tags,
+                permission: 'service.view',
+            },
+            {
+                title: 'Categories',
+                href: '/admin/categories',
+                icon: FolderTree,
+                permission: 'service.view',
+            },
+            {
+                title: 'Style gallery',
+                href: '/admin/styles',
+                icon: Scissors,
+                permission: 'service.view',
+            },
+            {
+                title: 'Plans',
+                href: '/admin/plans',
+                icon: CalendarRange,
+                permission: 'plan.manage',
+            },
+            {
+                title: 'Loyalty',
+                href: '/admin/loyalty',
+                icon: Gem,
+                permission: 'loyalty.view',
+            },
+        ],
+    },
+    {
+        label: 'The shop',
+        items: [
+            {
+                title: 'Team',
+                href: '/admin/team',
+                icon: Users,
+                permission: 'staff.view',
+            },
+            {
+                title: 'Reviews',
+                href: '/admin/reviews',
+                icon: Star,
+                permission: 'review.view',
+            },
+            {
+                title: 'Branches',
+                href: '/admin/branches',
+                icon: MapPin,
+                permission: 'branch.view',
+            },
+        ],
+    },
 ];
 
-const footerNavItems: NavItem[] = [
-    { title: 'View the site', href: '/', icon: Globe },
-];
+const footerNavItems = [{ title: 'View the site', href: '/', icon: Globe }];
 
 export function AppSidebar() {
     return (
@@ -75,7 +171,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain groups={navGroups} />
             </SidebarContent>
 
             <SidebarFooter>
