@@ -85,8 +85,15 @@ class HandleInertiaRequests extends Middleware
      *
      * The sidebar must never offer a page that answers 403, so each entry
      * here is the exact permission the matching route is gated on in
-     * routes/web.php. Resolved through can() rather than read off the role,
-     * because super-admin holds no permissions and bypasses the gates.
+     * routes/web.php, and the answer comes from can() — the same call the
+     * middleware makes — rather than from reading the role's permission list.
+     *
+     * (RolesAndPermissionsSeeder says super-admin holds no permissions
+     * because it bypasses every gate. Nothing implements that bypass: there
+     * is no Gate::before anywhere, so a super-admin is currently locked out
+     * of the admin entirely. Nobody holds the role, so this is a trap rather
+     * than a fault, but asking can() is what makes this list correct the day
+     * somebody adds the bypass.)
      *
      * @var list<string>
      */
