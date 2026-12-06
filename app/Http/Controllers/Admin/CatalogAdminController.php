@@ -116,6 +116,7 @@ class CatalogAdminController extends AdminController
 
         return inertia('admin/team', [
             'branchContext' => $this->branchContext($request),
+            'canInvite' => $request->user()?->can('staff.invite') ?? false,
             'team' => $profiles
                 ->map(fn (StaffProfile $profile): array => [
                     ...ResourcePayload::flatten(new StaffResource($profile)),

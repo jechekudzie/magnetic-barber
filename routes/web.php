@@ -242,6 +242,10 @@ Route::middleware(['auth', EnsureStaff::class, 'verified'])->group(function () {
 
         Route::get('team', [CatalogAdminController::class, 'team'])
             ->middleware('can:staff.view')->name('team');
+        Route::get('team/new', [TeamCrudController::class, 'create'])
+            ->middleware('can:staff.invite')->name('team.create');
+        Route::post('team', [TeamCrudController::class, 'store'])
+            ->middleware('can:staff.invite')->name('team.store');
         Route::get('team/{staffProfile}/edit', [TeamCrudController::class, 'edit'])
             ->middleware('can:staff.update')->name('team.edit');
         Route::post('team/{staffProfile}', [TeamCrudController::class, 'update'])

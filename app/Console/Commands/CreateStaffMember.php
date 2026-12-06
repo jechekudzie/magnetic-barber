@@ -2,14 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\EmploymentType;
 use App\Models\Branch;
-use App\Models\StaffProfile;
 use App\Models\User;
+use App\Services\StaffOnboarding;
 use App\Support\Phone;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
@@ -36,6 +33,11 @@ class CreateStaffMember extends Command
                             {--password= : Leave out to have one generated}';
 
     protected $description = 'Create a staff account and assign their role at a branch';
+
+    public function __construct(private readonly StaffOnboarding $onboarding)
+    {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -148,12 +150,11 @@ class CreateStaffMember extends Command
         // here and name whose it is, so a mistyped address reads as a mistake
         // rather than a crash.
         if ($email !== null) {
-            $owner = User::query()
-                ->where('email', $email)
-                ->where('phone', '!=', $normalised)
-                ->first();
+            // Compared in PHP: a SQL "!=" would not match a row whose phone is
+            // null, letting it slip through to the database constraint.
+            $owner = User::query()->where('email', $email)->first();
 
-            if ($owner !== null) {
+            if ($owner !== null && $owner->phone !== $normalised) {
                 $this->error("{$email} already belongs to {$owner->name} ({$owner->phone}).");
                 $this->line('  Use a different email, or their phone number to update that account.');
 
@@ -197,51 +198,15 @@ class CreateStaffMember extends Command
             $generated = true;
         }
 
-        $user = DB::transaction(function () use ($name, $normalised, $email, $secret, $branch, $role): User {
-            // Assigned explicitly rather than mass assigned: verification
-            // timestamps are not something a request should ever be able to set,
-            // so they stay off the model's fillable list.
-            $user = User::firstOrNew(['phone' => $normalised]);
-
-            $user->name = $name;
-            $user->email = $email;
-            $user->email_verified_at = $email !== null ? now() : null;
-            $user->phone_verified_at = now();
-            $user->is_active = true;
-
-            // Unconditional now that every staff member gets one.
-            $user->password = Hash::make($secret);
-
-            $user->save();
-
-            $user->branches()->syncWithoutDetaching([
-                $branch->id => [
-                    'employment_type' => EmploymentType::Employed->value,
-                    'currency' => config('magnetic.default_currency'),
-                    'is_primary' => $user->branches()->count() === 0,
-                    'starts_on' => now()->toDateString(),
-                ],
-            ]);
-
-            // Roles are global rows; the branch travels on the assignment.
-            setPermissionsTeamId($branch->id);
-            $user->assignRole($role);
-            setPermissionsTeamId(null);
-
-            StaffProfile::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'slug' => Str::slug($name).'-'.Str::lower(Str::random(4)),
-                    'display_name' => $name,
-                    'is_bookable' => in_array($role, ['barber', 'aesthetician'], true),
-                    // New staff stay off the public page until someone has
-                    // written their bio and added a photo.
-                    'show_on_site' => false,
-                ],
-            );
-
-            return $user;
-        });
+        // The account write itself lives in StaffOnboarding, shared with the
+        // admin "new team member" screen so the two cannot drift.
+        $user = $this->onboarding->onboard($branch, [
+            'name' => $name,
+            'phone' => $normalised,
+            'email' => $email,
+            'role' => $role,
+            'password' => $secret,
+        ]);
 
         $this->newLine();
         $this->info("{$user->name} created as {$role} at {$branch->name}.");

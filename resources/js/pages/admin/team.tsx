@@ -10,9 +10,10 @@ type TeamMember = StaffMember & {
     roles: string[];
 };
 
-export default function Team({ branchContext, team }: {
+export default function Team({ branchContext, team, canInvite }: {
     branchContext: { current: Branch | null; available: Branch[] };
     team: TeamMember[];
+    canInvite: boolean;
 }) {
     return (
         <>
@@ -22,6 +23,14 @@ export default function Team({ branchContext, team }: {
                 title="Team"
                 lede={`Who works at ${branchContext.current?.name ?? 'this branch'}. Roles are assigned per branch.`}
             >
+                {canInvite && (
+                    <div className="flex justify-end">
+                        <Button onClick={() => router.get('/admin/team/new')}>
+                            New team member
+                        </Button>
+                    </div>
+                )}
+
                 <Panel>
                     <ul className="divide-y">
                         {team.map((member) => (
