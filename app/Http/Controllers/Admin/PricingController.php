@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\GenderTag;
 use App\Models\Service;
-use App\Models\ServiceCategory;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
@@ -20,32 +21,19 @@ class PricingController extends AdminController
     {
         $branch = $this->currentBranch($request);
 
-        $categories = ServiceCategory::query()
+        $services = Service::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
-            ->with([
-                'services' => fn ($query) => $query
-                    ->where('is_active', true)
-                    ->orderBy('sort_order')
-                    ->with(['branches' => fn ($q) => $q->whereKey($branch?->id)]),
-            ])
-            ->get()
-            ->map(fn (ServiceCategory $category): array => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'slug' => $category->slug,
-                'services' => $category->services
-                    ->map(fn (Service $service): array => $this->row($service))
-                    ->values()
-                    ->all(),
-            ])
-            ->reject(fn (array $category): bool => $category['services'] === [])
-            ->values()
-            ->all();
+            ->with(['branches' => fn ($q) => $q->whereKey($branch?->id)])
+            ->get();
 
         return inertia('admin/pricing', [
             'branchContext' => $this->branchContext($request),
-            'categories' => $categories,
+            // Grouped the way the price cards read — who the service is for,
+            // with the skin room on its own — rather than by the service type
+            // the booking catalogue files them under. A unisex cut sits on
+            // both the men's and the ladies' list, as it does on the card.
+            'categories' => $this->groupByAudience($services),
             'currency' => config('magnetic.default_currency'),
         ]);
     }
@@ -81,6 +69,51 @@ class PricingController extends AdminController
         $service->touch();
 
         return back()->with('success', "{$service->name} updated.");
+    }
+
+    /**
+     * The four lists the shop actually prices against: Men, Ladies, Kids and
+     * the skin room. Skin work is pulled out first so a men's or ladies'
+     * facial shows under Med rather than twice; a non-skin unisex service
+     * deliberately appears on both the men's and the ladies' list.
+     *
+     * @param  Collection<int, Service>  $services
+     * @return list<array<string, mixed>>
+     */
+    private function groupByAudience($services): array
+    {
+        $groups = [
+            ['name' => 'Men', 'slug' => 'men', 'audiences' => [GenderTag::Men, GenderTag::Unisex]],
+            ['name' => 'Ladies', 'slug' => 'ladies', 'audiences' => [GenderTag::Women, GenderTag::Unisex]],
+            ['name' => 'Kids', 'slug' => 'kids', 'audiences' => [GenderTag::Kids]],
+        ];
+
+        $lists = [];
+
+        foreach ($groups as $group) {
+            $rows = $services
+                ->filter(fn (Service $service): bool => ! $service->is_skin_service
+                    && in_array($service->audience, $group['audiences'], true))
+                ->map(fn (Service $service): array => $this->row($service))
+                ->values()
+                ->all();
+
+            if ($rows !== []) {
+                $lists[] = ['id' => $group['slug'], 'name' => $group['name'], 'slug' => $group['slug'], 'services' => $rows];
+            }
+        }
+
+        $med = $services
+            ->filter(fn (Service $service): bool => $service->is_skin_service)
+            ->map(fn (Service $service): array => $this->row($service))
+            ->values()
+            ->all();
+
+        if ($med !== []) {
+            $lists[] = ['id' => 'med', 'name' => 'Med spa', 'slug' => 'med', 'services' => $med];
+        }
+
+        return $lists;
     }
 
     /**

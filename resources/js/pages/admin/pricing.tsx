@@ -24,7 +24,7 @@ type PriceRow = {
 
 type PricingProps = {
     branchContext: { current: Branch | null; available: Branch[] };
-    categories: { id: number; name: string; slug: string; services: PriceRow[] }[];
+    categories: { id: string; name: string; slug: string; services: PriceRow[] }[];
     currency: string;
 };
 
