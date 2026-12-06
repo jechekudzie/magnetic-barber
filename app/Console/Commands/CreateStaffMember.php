@@ -142,6 +142,25 @@ class CreateStaffMember extends Command
             return self::FAILURE;
         }
 
+        // An email belongs to one person. Matching happens on the phone, so an
+        // address already held by somebody on a different number would fail
+        // deep in the database with a raw unique-constraint error. Catch it
+        // here and name whose it is, so a mistyped address reads as a mistake
+        // rather than a crash.
+        if ($email !== null) {
+            $owner = User::query()
+                ->where('email', $email)
+                ->where('phone', '!=', $normalised)
+                ->first();
+
+            if ($owner !== null) {
+                $this->error("{$email} already belongs to {$owner->name} ({$owner->phone}).");
+                $this->line('  Use a different email, or their phone number to update that account.');
+
+                return self::FAILURE;
+            }
+        }
+
         /*
          * Everybody gets a password, including a barber with no email.
          *

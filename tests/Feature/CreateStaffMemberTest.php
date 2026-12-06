@@ -210,6 +210,50 @@ it('lands a second role on the same person rather than a duplicate account', fun
     setPermissionsTeamId(null);
 });
 
+it('refuses an email that already belongs to someone else', function () {
+    // The first receptionist takes the desk email.
+    $this->artisan('magnetic:staff', [
+        '--name' => 'Farai Sibanda',
+        '--phone' => '0782000900',
+        '--email' => 'desk@magneticbarber.co.zw',
+        '--role' => 'receptionist',
+        '--branch' => 'harare-avenues',
+        '--no-interaction' => true,
+    ])->assertSuccessful();
+
+    // A different person on a different number cannot take the same email.
+    // This used to surface as a raw unique-constraint error from the database.
+    $this->artisan('magnetic:staff', [
+        '--name' => 'Someone Else',
+        '--phone' => '0782000901',
+        '--email' => 'desk@magneticbarber.co.zw',
+        '--role' => 'receptionist',
+        '--branch' => 'harare-avenues',
+        '--no-interaction' => true,
+    ])->assertFailed();
+
+    expect(User::query()->where('email', 'desk@magneticbarber.co.zw')->count())->toBe(1)
+        ->and(User::query()->where('phone', '+263782000901')->exists())->toBeFalse();
+});
+
+it('still lets the same person keep their email when updated by phone', function () {
+    // Matching is on the phone, so the owner of an email updating their own
+    // record must not trip the guard against somebody else holding it.
+    $args = [
+        '--name' => 'Rudo Chikwanha',
+        '--phone' => '0782000902',
+        '--email' => 'manager@magneticbarber.co.zw',
+        '--role' => 'receptionist',
+        '--branch' => 'harare-avenues',
+        '--no-interaction' => true,
+    ];
+
+    $this->artisan('magnetic:staff', $args)->assertSuccessful();
+    $this->artisan('magnetic:staff', $args)->assertSuccessful();
+
+    expect(User::query()->where('email', 'manager@magneticbarber.co.zw')->count())->toBe(1);
+});
+
 it('rejects a branch slug that does not exist rather than guessing', function () {
     $this->artisan('magnetic:staff', [
         '--name' => 'Somebody',
