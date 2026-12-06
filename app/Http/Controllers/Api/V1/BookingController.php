@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 /**
  * Booking a chair from the app.
@@ -42,7 +43,7 @@ class BookingController extends Controller
             'branch' => ['required', 'string', 'exists:branches,slug'],
             'date' => ['required', 'date_format:Y-m-d'],
             'service_ids' => ['nullable', 'array', 'max:5'],
-            'service_ids.*' => ['string', 'exists:services,ulid'],
+            'service_ids.*' => ['string', Rule::exists('services', 'ulid')->whereNull('deleted_at')],
             'staff' => ['nullable', 'string'],
             'type' => ['nullable', 'string', 'in:scheduled,house_call'],
         ]);
@@ -72,7 +73,7 @@ class BookingController extends Controller
         $validated = $request->validate([
             'branch' => ['required', 'string', 'exists:branches,slug'],
             'service_ids' => ['nullable', 'array', 'max:5'],
-            'service_ids.*' => ['string', 'exists:services,ulid'],
+            'service_ids.*' => ['string', Rule::exists('services', 'ulid')->whereNull('deleted_at')],
             'type' => ['nullable', 'string', 'in:scheduled,house_call'],
         ]);
 
@@ -160,7 +161,7 @@ class BookingController extends Controller
             'phone' => ['required', 'string', 'phone:ZW,mobile'],
             'branch' => ['required', 'string', 'exists:branches,slug'],
             'service_ids' => ['required', 'array', 'min:1', 'max:5'],
-            'service_ids.*' => ['string', 'exists:services,ulid'],
+            'service_ids.*' => ['string', Rule::exists('services', 'ulid')->whereNull('deleted_at')],
             'staff' => ['nullable', 'string'],
             'start' => ['required', 'date'],
             'style' => ['nullable', 'string'],
@@ -259,7 +260,7 @@ class BookingController extends Controller
         $validated = $request->validate([
             'branch' => ['required', 'string', 'exists:branches,slug'],
             'service_ids' => ['required', 'array', 'min:1', 'max:5'],
-            'service_ids.*' => ['string', 'exists:services,ulid'],
+            'service_ids.*' => ['string', Rule::exists('services', 'ulid')->whereNull('deleted_at')],
             'staff' => ['nullable', 'string'],
             'start' => ['required', 'date'],
             'style' => ['nullable', 'string'],

@@ -66,7 +66,7 @@ class BookingController extends AdminController
         }
 
         $timezone = $branches->first()?->timezone ?: config('app.timezone');
-        $view = $validated['view'] ?? 'day';
+        $view = $validated['view'] ?? 'list';
         $anchor = Carbon::parse($validated['date'] ?? now($timezone)->toDateString(), $timezone);
 
         [$from, $to] = match ($view) {

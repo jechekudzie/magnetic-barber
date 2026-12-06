@@ -194,7 +194,7 @@ it('refuses a pointless zero adjustment', function () {
 
 /* ------------------------------------------------------------- the diary */
 
-it('shows the day a booking is on, not the day you happen to open', function () {
+it('lands on the list so a booking taken for another day is not hidden', function () {
     $day = now()->addDay();
 
     Appointment::factory()->create([
@@ -207,15 +207,25 @@ it('shows the day a booking is on, not the day you happen to open', function () 
 
     $this->actingAs($this->owner);
 
-    // The grid opens on today, so tomorrow's booking is correctly absent.
+    // The page opens on the list, which spans the next fortnight, so a booking
+    // taken for tomorrow is there the moment somebody opens the screen rather
+    // than hidden behind today's empty grid.
     $this->get('/admin/bookings')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/bookings')
+            ->where('view', 'list')
+            ->has('bookings', 1)
+            ->where('summary.confirmed', 1));
+
+    // The day grid is still anchored on a single day: today has nothing on it.
+    $this->get('/admin/bookings?view=day')
+        ->assertInertia(fn ($page) => $page
             ->where('view', 'day')
             ->has('bookings', 0));
 
-    $this->get('/admin/bookings?date='.$day->toDateString())
+    // ...and the booking sits on its own day.
+    $this->get('/admin/bookings?view=day&date='.$day->toDateString())
         ->assertInertia(fn ($page) => $page
             ->has('bookings', 1)
             ->where('summary.confirmed', 1));
