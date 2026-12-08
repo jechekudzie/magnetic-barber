@@ -196,33 +196,17 @@ final class BookingService
             }
 
             /*
-             * The barber's rate is frozen alongside the price, for the same
-             * reason: a rate change next month must not rewrite what they
-             * earned today. Read once rather than per line, because every line
-             * in this booking goes to the same barber.
-             *
-             * Writing it now does not mean it is owed now. Earnings only count
-             * lines whose appointment actually completed.
+             * The barber's rate is frozen alongside the price: a rate change
+             * next month must not rewrite what they earned today. Writing it
+             * now does not mean it is owed now — earnings only count lines
+             * whose appointment actually completed.
              */
-            $rate = $this->commission->rateFor($appointment->staff, $branch);
-
-            // Price and name are frozen here. A price change next month must
-            // not rewrite what this client was quoted today.
-            foreach ($services as $service) {
-                $price = $service->priceForLoadedBranch() ?? Money::ofCents(0, $subtotal->currency);
-
-                $appointment->services()->create([
-                    'service_id' => $service->id,
-                    'staff_id' => $staffId,
-                    'name_snapshot' => $service->name,
-                    'price_cents' => $price->cents,
-                    'currency' => $price->currency,
-                    'duration_minutes' => $service->durationForLoadedBranch(),
-                    'qty' => 1,
-                    'commission_rate' => $rate,
-                    'commission_cents' => $this->commission->commissionOn($price, $rate)->cents,
-                ]);
-            }
+            $this->snapshotServices(
+                $appointment,
+                $services,
+                $staffId,
+                $this->commission->rateFor($appointment->staff, $branch),
+            );
 
             if ($redemption !== null) {
                 $this->loyalty->redeem(
@@ -238,6 +222,110 @@ final class BookingService
 
             return $appointment->load(['branch', 'staff.staffProfile', 'services', 'client', 'houseCall']);
         });
+    }
+
+    /**
+     * Someone at the door, served now.
+     *
+     * A walk-in is not a reservation, so it skips everything the scheduled
+     * path does to protect a future slot: no availability search, no
+     * past-time check, no double-booking guard. It queues behind whatever the
+     * barber is already doing. Reception either hands it to a named barber or
+     * leaves staff null for the first free barber to claim from the desk —
+     * the claim re-snapshots the commission against whoever takes the chair.
+     *
+     * @param  array{name: string, phone: string, service_ids: list<int>, staff_id?: int|null, source?: string, created_by?: int|null}  $data
+     */
+    public function walkIn(Branch $branch, array $data): Appointment
+    {
+        $duration = $this->availability->requiredMinutes($branch, $data['service_ids']);
+
+        if ($duration === 0) {
+            throw new SlotTakenException('Those services are not available at this branch.');
+        }
+
+        return DB::transaction(function () use ($branch, $data, $duration): Appointment {
+            $client = $this->accounts->register(
+                $data['name'],
+                $data['phone'],
+                $branch,
+                ClientSource::Walkin,
+            );
+
+            $staffId = $data['staff_id'] ?? null;
+            $start = now();
+            $end = $start->copy()->addMinutes($duration);
+
+            $services = $branch->services()
+                ->whereIn('services.id', $data['service_ids'])
+                ->wherePivot('is_active', true)
+                ->get();
+
+            $subtotal = $services->reduce(
+                fn (Money $carry, Service $service): Money => $carry->plus(
+                    $service->priceForLoadedBranch() ?? Money::ofCents(0, $carry->currency)
+                ),
+                Money::ofCents(0, config('magnetic.default_currency')),
+            );
+
+            $appointment = Appointment::create([
+                'reference' => Appointment::generateReference(),
+                'branch_id' => $branch->id,
+                'client_id' => $client->id,
+                'staff_id' => $staffId,
+                'type' => AppointmentType::Walkin,
+                'status' => AppointmentStatus::Confirmed,
+                'source' => $data['source'] ?? 'reception',
+                'scheduled_start_at' => $start,
+                'scheduled_end_at' => $end,
+                'subtotal_cents' => $subtotal->cents,
+                'travel_fee_cents' => 0,
+                'discount_cents' => 0,
+                'total_cents' => $subtotal->cents,
+                'currency' => $subtotal->currency,
+                'duration_minutes' => $duration,
+                'created_by' => $data['created_by'] ?? $client->id,
+            ]);
+
+            // An unassigned walk-in has no barber to read a rate from yet, so
+            // it takes the house rate. The desk re-snapshots it on claim.
+            $rate = $staffId === null
+                ? (float) config('magnetic.commission_rate')
+                : $this->commission->rateFor($appointment->staff, $branch);
+
+            $this->snapshotServices($appointment, $services, $staffId, $rate);
+
+            $this->reminders->cancelFor($client->id);
+
+            return $appointment->load(['branch', 'staff.staffProfile', 'services', 'client']);
+        });
+    }
+
+    /**
+     * Freeze each service onto the appointment: its name, price, duration and
+     * the barber's commission at today's rate. Prices and rates are copied,
+     * not referenced, so a later change never rewrites what was quoted or
+     * earned. Shared by the scheduled and walk-in paths.
+     *
+     * @param  Collection<int, Service>  $services
+     */
+    private function snapshotServices(Appointment $appointment, Collection $services, ?int $staffId, float $rate): void
+    {
+        foreach ($services as $service) {
+            $price = $service->priceForLoadedBranch() ?? Money::ofCents(0, config('magnetic.default_currency'));
+
+            $appointment->services()->create([
+                'service_id' => $service->id,
+                'staff_id' => $staffId,
+                'name_snapshot' => $service->name,
+                'price_cents' => $price->cents,
+                'currency' => $price->currency,
+                'duration_minutes' => $service->durationForLoadedBranch(),
+                'qty' => 1,
+                'commission_rate' => $rate,
+                'commission_cents' => $this->commission->commissionOn($price, $rate)->cents,
+            ]);
+        }
     }
 
     /**

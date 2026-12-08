@@ -3,6 +3,7 @@ paths:
   - 'app/Services/**'
   - app/Services/CommissionService.php
   - app/Services/VisitService.php
+  - app/Services/BookingService.php
 ---
 
 # Services
@@ -29,3 +30,6 @@ Commission snapshots on `appointment_services` are normally never recomputed —
 That is not a violation of the snapshot rule. Snapshots exist so a *rate change* cannot rewrite work already done. Reassignment happens before the work is done, and leaving the snapshot alone would pay the original barber for a cut somebody else is about to give. `assign()` refuses once the visit is completed, which is where the money is actually settled.
 
 Start and finish live here too, and nowhere else. They used to be duplicated in `Admin\BookingController` and `Api\V1\Staff\DiaryController`, and the copies had drifted: the desk recorded the visit against the client, the handset did not. Both controllers delegate now — do not reimplement either.
+
+## Walk-ins go through walkIn(), not book()
+A walk-in is served now, not reserved for later, so BookingService::walkIn() deliberately skips everything book() does to protect a future slot: no AvailabilityService slot search, no past-time check, no assertSlotFree double-booking guard. It queues behind whatever the barber is already doing. staff_id may be null ("anyone"): the line takes the house commission rate initially, and VisitService::assign() re-snapshots it against whoever claims the chair from the diary. Both book() and walkIn() freeze their service lines through the shared private snapshotServices() helper — change the snapshot shape there, once.

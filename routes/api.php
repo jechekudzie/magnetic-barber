@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\Staff\DiaryController;
 use App\Http\Controllers\Api\V1\Staff\EarningsController;
 use App\Http\Controllers\Api\V1\Staff\PaymentDeskController;
+use App\Http\Controllers\Api\V1\Staff\WalkInController;
 use App\Http\Controllers\Api\V1\StyleController;
 use App\Http\Middleware\RequireDeliverableOtp;
 use Illuminate\Support\Facades\Route;
@@ -154,6 +155,16 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
          */
         Route::middleware('ability:staff')->prefix('staff')->name('staff.')->group(function () {
             Route::get('diary', [DiaryController::class, 'index'])->name('diary');
+
+            /*
+             * Walk-ins: someone at the door, taken on the spot. Search finds a
+             * returning client from a partial number; store seats them now,
+             * either with a named barber or for the first free one to claim.
+             */
+            Route::get('clients', [WalkInController::class, 'search'])
+                ->middleware('throttle:30,1')
+                ->name('clients.search');
+            Route::post('walk-ins', [WalkInController::class, 'store'])->name('walk-ins.store');
 
             // One tap each. The clock these start is what makes an
             // overrunning cut block the chair in the booking grid.

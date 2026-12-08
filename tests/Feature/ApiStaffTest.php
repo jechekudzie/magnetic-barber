@@ -348,3 +348,133 @@ it('records the visit against the client when a barber finishes on his phone', f
         ->and($profile->last_visit_at)->not->toBeNull()
         ->and($profile->lifetime_value_cents)->toBe($appointment->total_cents);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Walk-ins: someone at the door, taken on the spot
+|--------------------------------------------------------------------------
+*/
+
+it('seats a walk-in for a new client with a named barber, now', function () {
+    asStaff($this->owner);
+
+    $response = $this->withHeaders(branchHeader())->postJson('/api/v1/staff/walk-ins', [
+        'name' => 'Walk In Winston',
+        'phone' => '0781222333',
+        'service_ids' => [$this->cut->ulid],
+        'staff' => $this->barber->ulid,
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.type', 'walkin')
+        ->assertJsonPath('data.status', 'confirmed');
+
+    $appointment = Appointment::query()->latest('id')->first();
+
+    expect($appointment->staff_id)->toBe($this->barber->id)
+        ->and($appointment->source)->toBe('reception')
+        ->and($appointment->scheduled_start_at->isToday())->toBeTrue()
+        ->and($appointment->client->name)->toBe('Walk In Winston');
+
+    // The barber's commission is frozen on the line at the house rate (5% of
+    // a $10 cut = 50c), the same as any other booking.
+    $line = $appointment->services()->first();
+    expect($line->staff_id)->toBe($this->barber->id)
+        ->and($line->commission_cents)->toBe(50);
+});
+
+it('leaves an "anyone" walk-in unassigned for a barber to claim', function () {
+    asStaff($this->owner);
+
+    $this->withHeaders(branchHeader())->postJson('/api/v1/staff/walk-ins', [
+        'name' => 'Open Chair Olivia',
+        'phone' => '0781444555',
+        'service_ids' => [$this->cut->ulid],
+        'staff' => 'any',
+    ])->assertCreated()->assertJsonPath('data.type', 'walkin');
+
+    $appointment = Appointment::query()->latest('id')->first();
+    expect($appointment->staff_id)->toBeNull();
+
+    // The barber picks it up from the diary; the claim moves the commission
+    // onto him.
+    asStaff($this->barber);
+    $this->withHeaders(branchHeader())
+        ->putJson("/api/v1/staff/appointments/{$appointment->ulid}/claim")
+        ->assertOk();
+
+    $appointment->refresh();
+    expect($appointment->staff_id)->toBe($this->barber->id)
+        ->and($appointment->services()->first()->staff_id)->toBe($this->barber->id);
+});
+
+it('keeps an existing client\'s own name and number', function () {
+    $client = app(ClientAccountService::class)->register('Returning Rudo', '0781888999', $this->branch);
+
+    asStaff($this->owner);
+
+    $this->withHeaders(branchHeader())->postJson('/api/v1/staff/walk-ins', [
+        'client' => $client->ulid,
+        // Deliberately sending a different name: it must be ignored.
+        'name' => 'Not My Real Name',
+        'service_ids' => [$this->cut->ulid],
+        'staff' => $this->barber->ulid,
+    ])->assertCreated();
+
+    $appointment = Appointment::query()->latest('id')->first();
+    expect($appointment->client_id)->toBe($client->id)
+        ->and($appointment->client->name)->toBe('Returning Rudo');
+});
+
+it('finds a returning client from the tail of their number, masked for a barber', function () {
+    app(ClientAccountService::class)->register('Findable Farai', '0781777666', $this->branch);
+
+    // Reception may read the whole number.
+    asStaff($this->owner);
+    $this->withHeaders(branchHeader())
+        ->getJson('/api/v1/staff/clients?q=777666')
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Findable Farai')
+        ->assertJsonPath('data.0.phone', '+263781777666');
+
+    // A barber may find them but not read the number.
+    asStaff($this->barber);
+    $response = $this->withHeaders(branchHeader())
+        ->getJson('/api/v1/staff/clients?q=Findable')
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Findable Farai');
+    expect($response->json('data.0.phone'))->not->toBe('+263781777666');
+});
+
+it('refuses a walk-in handed to a barber who does not work here', function () {
+    $stranger = User::factory()->create(['name' => 'Elsewhere Edwin']);
+    StaffProfile::factory()->for($stranger)->create(['is_bookable' => true, 'display_name' => 'Elsewhere Edwin']);
+
+    asStaff($this->owner);
+
+    $this->withHeaders(branchHeader())->postJson('/api/v1/staff/walk-ins', [
+        'name' => 'Walk In Winston',
+        'phone' => '0781222333',
+        'service_ids' => [$this->cut->ulid],
+        'staff' => $stranger->ulid,
+    ])->assertStatus(422);
+});
+
+it('refuses a walk-in from staff who cannot take bookings', function () {
+    $greeter = User::factory()->create(['name' => 'No Power Nomsa']);
+    StaffProfile::factory()->for($greeter)->create(['is_bookable' => false, 'display_name' => 'No Power Nomsa']);
+    $this->branch->staff()->attach($greeter, ['is_primary' => true]);
+
+    asStaff($greeter);
+
+    $this->withHeaders(branchHeader())->postJson('/api/v1/staff/walk-ins', [
+        'name' => 'Walk In Winston',
+        'phone' => '0781222333',
+        'service_ids' => [$this->cut->ulid],
+        'staff' => 'any',
+    ])->assertStatus(403);
+
+    $this->withHeaders(branchHeader())
+        ->getJson('/api/v1/staff/clients?q=anyone')
+        ->assertStatus(403);
+});
