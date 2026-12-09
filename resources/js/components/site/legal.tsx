@@ -11,11 +11,14 @@ export function LegalHeader({
     title,
     lede,
     updated,
+    downloadUrl,
 }: {
     eyebrow: string;
     title: string;
     lede: string;
     updated: string;
+    /** When set, a "Download PDF" button for the same document. */
+    downloadUrl?: string;
 }) {
     return (
         <section className="site-glow border-b border-bone/8">
@@ -27,9 +30,32 @@ export function LegalHeader({
                 <p className="mt-5 max-w-xl leading-relaxed text-smoke">
                     {lede}
                 </p>
-                <p className="mt-6 text-xs text-smoke/70">
-                    Last updated {updated}
-                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <p className="text-xs text-smoke/70">
+                        Last updated {updated}
+                    </p>
+                    {downloadUrl && (
+                        <a
+                            href={downloadUrl}
+                            className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-4 py-1.5 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-ink"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                className="size-3.5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+                                <path d="M5 21h14" />
+                            </svg>
+                            Download PDF
+                        </a>
+                    )}
+                </div>
             </Container>
         </section>
     );

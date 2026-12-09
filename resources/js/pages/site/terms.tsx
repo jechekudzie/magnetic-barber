@@ -35,6 +35,7 @@ export default function Terms({ cancellation_hours, loyalty }: TermsProps) {
                 title="How booking here works."
                 lede="No deposit, no small print on the prices, and a cancellation window long enough to be fair to whoever wanted that chair. This is the whole arrangement."
                 updated="12 November 2026"
+                downloadUrl="/legal/terms/download"
             />
 
             <LegalBody>

@@ -28,6 +28,7 @@ export default function Privacy({ site }: PrivacyProps) {
                 title="What we hold, and why."
                 lede="We hold a phone number, a cut history and a payment record. That is nearly all of it. This page says what each one is for, who inside the shop can see it, and how to make us delete it."
                 updated="12 November 2026"
+                downloadUrl="/legal/privacy/download"
             />
 
             <LegalBody>

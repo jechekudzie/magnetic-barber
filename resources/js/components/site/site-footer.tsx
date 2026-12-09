@@ -134,7 +134,7 @@ export function SiteFooter({ site }: { site: SiteShared }) {
                         &copy; {new Date().getFullYear()} Magnetic Barbershop.
                         All rights reserved.
                     </p>
-                    <nav aria-label="Legal" className="flex gap-5">
+                    <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
                         <Link
                             href="/privacy"
                             className="hover:text-gold transition-colors"
@@ -146,6 +146,12 @@ export function SiteFooter({ site }: { site: SiteShared }) {
                             className="hover:text-gold transition-colors"
                         >
                             Terms
+                        </Link>
+                        <Link
+                            href="/policies"
+                            className="hover:text-gold transition-colors"
+                        >
+                            Policies
                         </Link>
                     </nav>
                 </div>

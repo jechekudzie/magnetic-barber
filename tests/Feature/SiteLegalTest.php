@@ -71,3 +71,31 @@ it('links both pages from the footer on every page', function () {
     expect($footer)->toContain('href="/privacy"')
         ->and($footer)->toContain('href="/terms"');
 });
+
+it('shows the policies hub with every document, signed out', function () {
+    $this->get('/policies')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('site/policies')
+            ->has('documents', 6)
+            ->where('documents.0.slug', 'privacy')
+            ->where('documents.0.view_url', '/legal/privacy.pdf')
+            ->where('documents.0.download_url', url('/legal/privacy/download')));
+});
+
+it('streams each policy PDF as a download', function (string $slug) {
+    $this->get("/legal/{$slug}/download")
+        ->assertOk()
+        ->assertDownload();
+})->with(['privacy', 'terms', 'cookies', 'payment-terms', 'data-deletion', 'accessibility']);
+
+it('refuses a download for a document that does not exist', function () {
+    // The route constraint turns an unknown slug away before the controller.
+    $this->get('/legal/not-a-policy/download')->assertNotFound();
+});
+
+it('links the policies hub from the footer', function () {
+    $footer = file_get_contents(resource_path('js/components/site/site-footer.tsx'));
+
+    expect($footer)->toContain('href="/policies"');
+});

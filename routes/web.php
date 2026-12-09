@@ -52,6 +52,10 @@ Route::get('visit', VisitController::class)->name('visit');
  */
 Route::get('privacy', [LegalController::class, 'privacy'])->name('privacy');
 Route::get('terms', [LegalController::class, 'terms'])->name('terms');
+Route::get('policies', [LegalController::class, 'policies'])->name('policies');
+Route::get('legal/{document}/download', [LegalController::class, 'download'])
+    ->whereIn('document', ['privacy', 'terms', 'cookies', 'payment-terms', 'data-deletion', 'accessibility'])
+    ->name('legal.download');
 
 /*
  * The booking wizard. Lookup is rate limited because it answers "is this
