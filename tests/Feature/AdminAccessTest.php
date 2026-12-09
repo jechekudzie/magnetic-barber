@@ -198,6 +198,19 @@ it('does not let a barber change opening hours', function () {
         ->assertForbidden();
 });
 
-it('keeps public registration closed', function () {
-    $this->get('/register')->assertNotFound();
+it('never lets public registration open a door to the back of house', function () {
+    // Registration is open to clients. What must never happen is a sign-up
+    // landing on staff screens: staff are only made from inside the admin.
+    $this->post('/register', [
+        'name' => 'Walk Up',
+        'phone' => '0783000111',
+        'password' => 'cut-and-fade-2026',
+    ])->assertRedirect();
+
+    $user = User::query()->where('phone', '+263783000111')->sole();
+
+    expect($user->isStaff())->toBeFalse()
+        ->and($user->roles()->count())->toBe(0);
+
+    $this->actingAs($user)->get('/dashboard')->assertRedirect('/account');
 });

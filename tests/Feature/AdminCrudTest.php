@@ -159,6 +159,92 @@ it('adds a style with a photo and it shows in the public gallery', function () {
             ->where('styles.0.image_url', fn (?string $url): bool => $url !== null));
 });
 
+it('adds a style from every angle and the public page shows them front first', function () {
+    Storage::fake('public');
+
+    $this->actingAs($this->owner)
+        ->post('/admin/styles', [
+            'code' => '08',
+            'name' => 'Mid Taper Fade',
+            'hair_type_tag' => [],
+            'gender_tag' => 'men',
+            'is_featured' => false,
+            'is_active' => true,
+            'sort_order' => 0,
+            'photo' => UploadedFile::fake()->image('front.jpg', 800, 1000),
+            'views' => [
+                'back' => UploadedFile::fake()->image('back.jpg', 800, 1000),
+                'left' => UploadedFile::fake()->image('left.jpg', 800, 1000),
+            ],
+        ])
+        ->assertRedirect('/admin/styles');
+
+    $style = Style::where('code', '08')->firstOrFail();
+
+    expect(array_keys($style->view_paths))->toEqualCanonicalizing(['left', 'back']);
+    Storage::disk('public')->assertExists($style->view_paths['left']);
+
+    $this->get("/styles/{$style->slug}")
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('style.views', 3)
+            ->where('style.views.0.view', 'front')
+            ->where('style.views.1.view', 'left')
+            ->where('style.views.2.view', 'back'));
+});
+
+it('replaces one angle and removes another without touching the rest', function () {
+    Storage::fake('public');
+
+    $style = Style::factory()->create([
+        'code' => '09',
+        'view_paths' => [
+            'left' => UploadedFile::fake()->image('l.jpg')->store('styles', 'public'),
+            'right' => UploadedFile::fake()->image('r.jpg')->store('styles', 'public'),
+            'back' => UploadedFile::fake()->image('b.jpg')->store('styles', 'public'),
+        ],
+    ]);
+    $oldLeft = $style->view_paths['left'];
+    $back = $style->view_paths['back'];
+
+    $this->actingAs($this->owner)
+        ->post("/admin/styles/{$style->slug}", [
+            'code' => '09',
+            'name' => $style->name,
+            'hair_type_tag' => [],
+            'is_featured' => false,
+            'is_active' => true,
+            'sort_order' => 0,
+            'views' => ['left' => UploadedFile::fake()->image('new-left.jpg')],
+            'remove_views' => ['right'],
+        ])
+        ->assertRedirect('/admin/styles');
+
+    $style->refresh();
+
+    expect($style->view_paths)->toHaveKeys(['left', 'back'])
+        ->not->toHaveKey('right')
+        ->and($style->view_paths['left'])->not->toBe($oldLeft)
+        ->and($style->view_paths['back'])->toBe($back);
+    Storage::disk('public')->assertMissing($oldLeft);
+});
+
+it('refuses an angle that is not left, right or back', function () {
+    Storage::fake('public');
+
+    $this->actingAs($this->owner)
+        ->post('/admin/styles', [
+            'code' => '10',
+            'name' => 'Odd Cut',
+            'hair_type_tag' => [],
+            'is_featured' => false,
+            'is_active' => true,
+            'sort_order' => 0,
+            'views' => ['top' => UploadedFile::fake()->image('top.jpg')],
+        ])
+        ->assertSessionHasErrors('views');
+});
+
 it('refuses two styles sharing a number', function () {
     Style::factory()->create(['code' => '01']);
 

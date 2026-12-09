@@ -42,6 +42,12 @@ class StyleRequest extends FormRequest
             // Our own photos, so the gallery is not stock imagery.
             'photo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:6144'],
             'remove_photo' => ['nullable', 'boolean'],
+
+            // The other angles of the same cut: left, right and back.
+            'views' => ['nullable', 'array:'.implode(',', array_keys(Style::VIEWS))],
+            'views.*' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:6144'],
+            'remove_views' => ['nullable', 'array'],
+            'remove_views.*' => ['string', Rule::in(array_keys(Style::VIEWS))],
         ];
     }
 
@@ -52,6 +58,8 @@ class StyleRequest extends FormRequest
     {
         return [
             'photo.max' => 'That photo is over 6MB. Phone shots usually are, so it will be resized on upload.',
+            'views.*.max' => 'That photo is over 6MB.',
+            'views.*.image' => 'That file is not a photo.',
             'code.unique' => 'Another style already uses that number.',
         ];
     }

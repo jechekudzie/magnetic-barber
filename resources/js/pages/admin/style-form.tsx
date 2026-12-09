@@ -28,21 +28,42 @@ type StyleForm = {
     sort_order: number;
     photo: File | null;
     remove_photo: boolean;
+    views: Partial<Record<Angle, File>>;
+    remove_views: Angle[];
 };
+
+type Angle = 'left' | 'right' | 'back';
+
+const ANGLES: { key: Angle; label: string }[] = [
+    { key: 'left', label: 'Left side' },
+    { key: 'right', label: 'Right side' },
+    { key: 'back', label: 'Back view' },
+];
 
 type Props = {
     branchContext: { current: Branch | null; available: Branch[] };
     services: { id: number; name: string }[];
-    style: (Omit<StyleForm, 'photo' | 'remove_photo'> & {
-        slug: string;
-        image_url: string | null;
-    }) | null;
+    style:
+        | (Omit<
+              StyleForm,
+              'photo' | 'remove_photo' | 'views' | 'remove_views'
+          > & {
+              slug: string;
+              image_url: string | null;
+              view_urls: Partial<Record<Angle, string>>;
+          })
+        | null;
     nextCode: string;
 };
 
 export default function StyleForm({ services, style, nextCode }: Props) {
     const editing = style !== null;
-    const [preview, setPreview] = useState<string | null>(style?.image_url ?? null);
+    const [preview, setPreview] = useState<string | null>(
+        style?.image_url ?? null,
+    );
+    const [anglePreviews, setAnglePreviews] = useState<
+        Partial<Record<Angle, string>>
+    >(style?.view_urls ?? {});
 
     const form = useForm<StyleForm>({
         code: style?.code ?? nextCode,
@@ -57,12 +78,51 @@ export default function StyleForm({ services, style, nextCode }: Props) {
         sort_order: style?.sort_order ?? 0,
         photo: null,
         remove_photo: false,
+        views: {},
+        remove_views: [],
     });
+
+    function pickAngle(angle: Angle, file: File | null) {
+        if (!file) {
+            return;
+        }
+
+        form.setData((data) => ({
+            ...data,
+            views: { ...data.views, [angle]: file },
+            remove_views: data.remove_views.filter((item) => item !== angle),
+        }));
+        setAnglePreviews((current) => ({
+            ...current,
+            [angle]: URL.createObjectURL(file),
+        }));
+    }
+
+    function removeAngle(angle: Angle) {
+        form.setData((data) => {
+            const views = { ...data.views };
+            delete views[angle];
+
+            return {
+                ...data,
+                views,
+                remove_views: [...data.remove_views, angle],
+            };
+        });
+        setAnglePreviews((current) => {
+            const next = { ...current };
+            delete next[angle];
+
+            return next;
+        });
+    }
 
     function pickPhoto(file: File | null) {
         form.setData('photo', file);
         form.setData('remove_photo', false);
-        setPreview(file ? URL.createObjectURL(file) : style?.image_url ?? null);
+        setPreview(
+            file ? URL.createObjectURL(file) : (style?.image_url ?? null),
+        );
     }
 
     function submit() {
@@ -94,7 +154,9 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                                         `Remove ${style.name} from the gallery?`,
                                     )
                                 ) {
-                                    router.delete(`/admin/styles/${style.slug}`);
+                                    router.delete(
+                                        `/admin/styles/${style.slug}`,
+                                    );
                                 }
                             }}
                         >
@@ -112,7 +174,9 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                                 required
                                 value={form.data.code}
                                 error={form.errors.code}
-                                onChange={(value) => form.setData('code', value)}
+                                onChange={(value) =>
+                                    form.setData('code', value)
+                                }
                                 className="w-28"
                             />
                             <TextField
@@ -120,7 +184,9 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                                 required
                                 value={form.data.name}
                                 error={form.errors.name}
-                                onChange={(value) => form.setData('name', value)}
+                                onChange={(value) =>
+                                    form.setData('name', value)
+                                }
                                 placeholder="Low Fade"
                                 className="flex-1"
                             />
@@ -130,7 +196,9 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                             label="Description"
                             value={form.data.description}
                             error={form.errors.description}
-                            onChange={(value) => form.setData('description', value)}
+                            onChange={(value) =>
+                                form.setData('description', value)
+                            }
                             placeholder="Fade starts low above the ear and blends up soft."
                         />
 
@@ -153,11 +221,11 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                     </FormSection>
 
                     <FormSection
-                        title="Photo"
-                        description="Our own photos, not stock. Up to 6MB."
+                        title="Front photo"
+                        description="The cover, shown in the gallery. Our own photos, not stock. Up to 6MB."
                     >
                         <div className="flex items-start gap-4">
-                            <div className="bg-muted flex aspect-4/5 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                            <div className="flex aspect-4/5 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
                                 {preview ? (
                                     <img
                                         src={preview}
@@ -166,16 +234,16 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                                     />
                                 ) : (
                                     <Scissors
-                                        className="text-muted-foreground/40 size-8"
+                                        className="size-8 text-muted-foreground/40"
                                         aria-hidden="true"
                                     />
                                 )}
                             </div>
 
                             <div className="flex-1 space-y-3">
-                                <label className="border-input hover:border-primary flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed p-5 text-center transition-colors">
+                                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-input p-5 text-center transition-colors hover:border-primary">
                                     <ImageUp
-                                        className="text-muted-foreground size-6"
+                                        className="size-6 text-muted-foreground"
                                         aria-hidden="true"
                                     />
                                     <span className="text-sm font-medium">
@@ -194,7 +262,7 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                                 </label>
 
                                 {form.errors.photo && (
-                                    <p className="text-destructive text-xs">
+                                    <p className="text-xs text-destructive">
                                         {form.errors.photo}
                                     </p>
                                 )}
@@ -216,12 +284,81 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                         </div>
                     </FormSection>
 
+                    <FormSection
+                        title="Other angles"
+                        description="Optional. The same cut from the left, right and back, so a client sees the whole shape."
+                    >
+                        <div className="grid grid-cols-3 gap-3">
+                            {ANGLES.map(({ key, label }) => {
+                                const url = anglePreviews[key];
+                                const error = (
+                                    form.errors as Record<string, string>
+                                )[`views.${key}`];
+
+                                return (
+                                    <div key={key} className="space-y-2">
+                                        <label className="relative flex aspect-4/5 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-muted transition-colors hover:border-primary">
+                                            {url ? (
+                                                <img
+                                                    src={url}
+                                                    alt=""
+                                                    className="size-full object-cover"
+                                                />
+                                            ) : (
+                                                <ImageUp
+                                                    className="size-6 text-muted-foreground"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            <input
+                                                type="file"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                className="sr-only"
+                                                aria-label={`${label} photo`}
+                                                onChange={(event) =>
+                                                    pickAngle(
+                                                        key,
+                                                        event.target
+                                                            .files?.[0] ?? null,
+                                                    )
+                                                }
+                                            />
+                                        </label>
+                                        <div className="flex items-center justify-between gap-1">
+                                            <span className="text-xs font-medium">
+                                                {label}
+                                            </span>
+                                            {url && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeAngle(key)
+                                                    }
+                                                    className="text-xs text-muted-foreground hover:text-destructive"
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                        {error && (
+                                            <p className="text-xs text-destructive">
+                                                {error}
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </FormSection>
+
                     <FormSection title="Who it suits">
                         <SelectField
                             label="Suits"
                             value={form.data.gender_tag}
                             error={form.errors.gender_tag}
-                            onChange={(value) => form.setData('gender_tag', value)}
+                            onChange={(value) =>
+                                form.setData('gender_tag', value)
+                            }
                             options={[
                                 { value: 'unisex', label: 'Unisex' },
                                 { value: 'men', label: 'Men' },
@@ -261,12 +398,16 @@ export default function StyleForm({ services, style, nextCode }: Props) {
                         <Toggle
                             label="In the gallery"
                             checked={form.data.is_active}
-                            onChange={(value) => form.setData('is_active', value)}
+                            onChange={(value) =>
+                                form.setData('is_active', value)
+                            }
                         />
                         <Toggle
                             label="Featured on the homepage"
                             checked={form.data.is_featured}
-                            onChange={(value) => form.setData('is_featured', value)}
+                            onChange={(value) =>
+                                form.setData('is_featured', value)
+                            }
                         />
                         <TextField
                             label="Sort order"

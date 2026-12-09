@@ -92,8 +92,16 @@ export type Style = {
     hair_type_tag: string[];
     typical_duration_minutes: number | null;
     image_url: string | null;
+    /** Every angle on file, front first. Empty when there is no photo. */
+    views: StyleView[];
     is_featured: boolean;
     service?: Service;
+};
+
+export type StyleView = {
+    view: 'front' | 'left' | 'right' | 'back';
+    label: string;
+    url: string;
 };
 
 export type Plan = {

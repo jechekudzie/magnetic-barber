@@ -26,13 +26,26 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property array<int, string>|null $hair_type_tag
  * @property int|null $typical_duration_minutes
  * @property string|null $image_path
+ * @property array<string, string>|null $view_paths
  * @property bool $is_featured
  * @property int $sort_order
  * @property bool $is_active
  */
-#[Fillable(['slug', 'code', 'name', 'description', 'service_id', 'gender_tag', 'hair_type_tag', 'typical_duration_minutes', 'image_path', 'is_featured', 'sort_order', 'is_active'])]
+#[Fillable(['slug', 'code', 'name', 'description', 'service_id', 'gender_tag', 'hair_type_tag', 'typical_duration_minutes', 'image_path', 'view_paths', 'is_featured', 'sort_order', 'is_active'])]
 class Style extends Model
 {
+    /**
+     * The extra angles a style can be photographed from, in the order they
+     * are shown. The front is image_path, the cover photo.
+     *
+     * @var array<string, string>
+     */
+    public const VIEWS = [
+        'left' => 'Left side',
+        'right' => 'Right side',
+        'back' => 'Back view',
+    ];
+
     use HasCatalogSlug;
 
     /** @use HasFactory<StyleFactory> */
@@ -53,6 +66,7 @@ class Style extends Model
         return [
             'gender_tag' => GenderTag::class,
             'hair_type_tag' => 'array',
+            'view_paths' => 'array',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
         ];

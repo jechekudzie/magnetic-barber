@@ -34,6 +34,7 @@ class StyleCrudController extends AdminController
             'image_path' => $request->hasFile('photo')
                 ? UploadedImage::store($request->file('photo'), 'styles')
                 : null,
+            'view_paths' => $this->viewPaths($request, []),
         ]);
 
         return to_route('admin.styles')->with('success', "{$style->name} added to the gallery.");
@@ -59,6 +60,9 @@ class StyleCrudController extends AdminController
                 'image_url' => $style->image_path
                     ? Storage::url($style->image_path)
                     : null,
+                'view_urls' => collect($style->view_paths ?? [])
+                    ->map(fn (string $path): string => Storage::url($path))
+                    ->all(),
             ],
             'nextCode' => $style->code,
         ]);
@@ -81,6 +85,8 @@ class StyleCrudController extends AdminController
             $attributes['image_path'] = null;
         }
 
+        $attributes['view_paths'] = $this->viewPaths($request, $style->view_paths ?? []);
+
         $style->update($attributes);
 
         return to_route('admin.styles')->with('success', "{$style->name} updated.");
@@ -92,6 +98,33 @@ class StyleCrudController extends AdminController
         $style->delete();
 
         return to_route('admin.styles')->with('success', "{$style->name} removed from the gallery.");
+    }
+
+    /**
+     * Applies the uploaded and removed angles to the ones already on file.
+     * A view left untouched keeps its photo; null when none remain.
+     *
+     * @param  array<string, string>  $current
+     * @return array<string, string>|null
+     */
+    private function viewPaths(Request $request, array $current): ?array
+    {
+        $removed = (array) $request->input('remove_views', []);
+
+        foreach (array_keys(Style::VIEWS) as $view) {
+            if ($request->hasFile("views.{$view}")) {
+                $current[$view] = UploadedImage::replace(
+                    $current[$view] ?? null,
+                    $request->file("views.{$view}"),
+                    'styles',
+                );
+            } elseif (in_array($view, $removed, true)) {
+                UploadedImage::forget($current[$view] ?? null);
+                unset($current[$view]);
+            }
+        }
+
+        return $current === [] ? null : $current;
     }
 
     /**
