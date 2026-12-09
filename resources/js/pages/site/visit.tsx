@@ -1,6 +1,14 @@
 import { Head } from '@inertiajs/react';
-import { Car, Clock, Instagram, MapPin, MessageCircle, Phone } from 'lucide-react';
+import {
+    Car,
+    Clock,
+    Instagram,
+    MapPin,
+    MessageCircle,
+    Phone,
+} from 'lucide-react';
 import { SiteLink } from '@/components/site/button';
+import { PageHero } from '@/components/site/page-hero';
 import { Container, Section } from '@/components/site/section';
 import { StaffCard } from '@/components/site/staff-card';
 import { dayName, friendlyTime, isProbablyOpenNow } from '@/lib/hours';
@@ -36,14 +44,14 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                 />
             </Head>
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-04.webp" focus="center 45%">
                 <Container className="py-16 sm:py-20">
                     <p className="site-eyebrow mb-4">Find us</p>
                     <h1 className="site-display max-w-2xl text-4xl sm:text-5xl lg:text-6xl">
                         {branch.name}
                     </h1>
                     {branch.tagline && (
-                        <p className="text-gold mt-3 text-lg">
+                        <p className="mt-3 text-lg text-gold">
                             {branch.tagline}
                         </p>
                     )}
@@ -53,39 +61,39 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                             <span
                                 className={
                                     openNow
-                                        ? 'bg-go size-2 rounded-full'
-                                        : 'bg-smoke size-2 rounded-full'
+                                        ? 'size-2 rounded-full bg-go'
+                                        : 'size-2 rounded-full bg-smoke'
                                 }
                                 aria-hidden="true"
                             />
                             {openNow ? 'Open now' : 'Closed now'}
                         </span>
                         {fromPrice && (
-                            <span className="text-smoke text-sm">
+                            <span className="text-sm text-smoke">
                                 Cuts from{' '}
-                                <span className="text-gold font-semibold">
+                                <span className="font-semibold text-gold">
                                     {fromPrice.formatted}
                                 </span>
                             </span>
                         )}
                         {branch.chair_count > 0 && (
-                            <span className="text-smoke text-sm">
+                            <span className="text-sm text-smoke">
                                 {branch.chair_count} chairs
                             </span>
                         )}
                     </div>
                 </Container>
-            </section>
+            </PageHero>
 
             <Section>
                 <div className="grid gap-6 lg:grid-cols-3">
                     {/* Address */}
                     <article className="site-panel p-6 sm:p-7">
-                        <span className="bg-gold/12 text-gold mb-5 inline-flex size-11 items-center justify-center rounded-full">
+                        <span className="mb-5 inline-flex size-11 items-center justify-center rounded-full bg-gold/12 text-gold">
                             <MapPin className="size-5" aria-hidden="true" />
                         </span>
                         <h2 className="site-display text-2xl">The shop</h2>
-                        <address className="text-smoke mt-3 text-sm leading-relaxed not-italic">
+                        <address className="mt-3 text-sm leading-relaxed text-smoke not-italic">
                             {branch.address.line}
                             <br />
                             {branch.address.area}
@@ -93,7 +101,7 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                             {branch.address.city}
                         </address>
                         {branch.address.directions_note && (
-                            <p className="text-bone/75 border-bone/8 mt-4 border-t pt-4 text-sm leading-relaxed">
+                            <p className="mt-4 border-t border-bone/8 pt-4 text-sm leading-relaxed text-bone/75">
                                 {branch.address.directions_note}
                             </p>
                         )}
@@ -112,7 +120,7 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
 
                     {/* Hours */}
                     <article className="site-panel p-6 sm:p-7">
-                        <span className="bg-gold/12 text-gold mb-5 inline-flex size-11 items-center justify-center rounded-full">
+                        <span className="mb-5 inline-flex size-11 items-center justify-center rounded-full bg-gold/12 text-gold">
                             <Clock className="size-5" aria-hidden="true" />
                         </span>
                         <h2 className="site-display text-2xl">Hours</h2>
@@ -148,8 +156,11 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
 
                     {/* Reach us */}
                     <article className="site-panel p-6 sm:p-7">
-                        <span className="bg-gold/12 text-gold mb-5 inline-flex size-11 items-center justify-center rounded-full">
-                            <MessageCircle className="size-5" aria-hidden="true" />
+                        <span className="mb-5 inline-flex size-11 items-center justify-center rounded-full bg-gold/12 text-gold">
+                            <MessageCircle
+                                className="size-5"
+                                aria-hidden="true"
+                            />
                         </span>
                         <h2 className="site-display text-2xl">Reach us</h2>
                         <ul className="mt-4 space-y-3 text-sm">
@@ -157,10 +168,10 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                                 <li>
                                     <a
                                         href={`tel:${branch.phone}`}
-                                        className="text-bone/85 hover:text-gold inline-flex items-center gap-2.5 transition-colors"
+                                        className="inline-flex items-center gap-2.5 text-bone/85 transition-colors hover:text-gold"
                                     >
                                         <Phone
-                                            className="text-gold size-4"
+                                            className="size-4 text-gold"
                                             aria-hidden="true"
                                         />
                                         {branch.phone_display ?? branch.phone}
@@ -173,10 +184,10 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                                         href={branch.whatsapp_link}
                                         target="_blank"
                                         rel="noreferrer noopener"
-                                        className="text-bone/85 hover:text-gold inline-flex items-center gap-2.5 transition-colors"
+                                        className="inline-flex items-center gap-2.5 text-bone/85 transition-colors hover:text-gold"
                                     >
                                         <MessageCircle
-                                            className="text-gold size-4"
+                                            className="size-4 text-gold"
                                             aria-hidden="true"
                                         />
                                         WhatsApp us
@@ -189,10 +200,10 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                                         href={site.instagram_url}
                                         target="_blank"
                                         rel="noreferrer noopener"
-                                        className="text-bone/85 hover:text-gold inline-flex items-center gap-2.5 transition-colors"
+                                        className="inline-flex items-center gap-2.5 text-bone/85 transition-colors hover:text-gold"
                                     >
                                         <Instagram
-                                            className="text-gold size-4"
+                                            className="size-4 text-gold"
                                             aria-hidden="true"
                                         />
                                         Instagram
@@ -202,14 +213,13 @@ export default function Visit({ site, team, fromPrice }: VisitProps) {
                         </ul>
 
                         {branch.house_call_enabled && (
-                            <p className="text-smoke border-bone/8 mt-5 flex gap-2.5 border-t pt-5 text-sm leading-relaxed">
+                            <p className="mt-5 flex gap-2.5 border-t border-bone/8 pt-5 text-sm leading-relaxed text-smoke">
                                 <Car
-                                    className="text-gold mt-0.5 size-4 shrink-0"
+                                    className="mt-0.5 size-4 shrink-0 text-gold"
                                     aria-hidden="true"
                                 />
-                                House calls within{' '}
-                                {branch.house_call_radius_km} km. Travel fee is
-                                shown before you confirm.
+                                House calls within {branch.house_call_radius_km}{' '}
+                                km. Travel fee is shown before you confirm.
                             </p>
                         )}
                     </article>

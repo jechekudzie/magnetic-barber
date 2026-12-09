@@ -25,6 +25,7 @@ import {
 } from '@/components/site/booking/pickers';
 import { Stepper } from '@/components/site/booking/stepper';
 import { SiteButton, SiteLink } from '@/components/site/button';
+import { PageHero } from '@/components/site/page-hero';
 import { Container } from '@/components/site/section';
 import {
     bookableDays,
@@ -138,29 +139,27 @@ export default function Book({
         return audience === 'men' || audience === 'women' ? audience : null;
     });
 
-    const visibleCategories = useMemo(
-        () => {
-            // The chosen card, anything priced the same on both, and the kids
-            // cut, which the shop prints on the men's card.
-            const onThisCard = (service: Service): boolean =>
-                card === null ||
-                service.audience === card ||
-                service.audience === 'unisex' ||
-                (service.audience === 'kids' && card === 'men');
+    const visibleCategories = useMemo(() => {
+        // The chosen card, anything priced the same on both, and the kids
+        // cut, which the shop prints on the men's card.
+        const onThisCard = (service: Service): boolean =>
+            card === null ||
+            service.audience === card ||
+            service.audience === 'unisex' ||
+            (service.audience === 'kids' && card === 'men');
 
-            return categories
-                .map((category) => ({
-                    ...category,
-                    services: (category.services ?? []).filter(
-                        (service) =>
-                            onThisCard(service) &&
-                            (mode === 'scheduled' || service.is_house_call_eligible),
-                    ),
-                }))
-                .filter((category) => category.services.length > 0);
-        },
-        [categories, mode, card],
-    );
+        return categories
+            .map((category) => ({
+                ...category,
+                services: (category.services ?? []).filter(
+                    (service) =>
+                        onThisCard(service) &&
+                        (mode === 'scheduled' ||
+                            service.is_house_call_eligible),
+                ),
+            }))
+            .filter((category) => category.services.length > 0);
+    }, [categories, mode, card]);
 
     const bookable = barbers.filter(
         (barber) =>
@@ -231,7 +230,8 @@ export default function Book({
     const slots =
         staff === 'any'
             ? (availability?.any_staff ?? [])
-            : (availability?.staff.find((row) => row.id === staff)?.slots ?? []);
+            : (availability?.staff.find((row) => row.id === staff)?.slots ??
+              []);
 
     // A slot picked against the provisional block may not fit the real one.
     const slotStillFits =
@@ -370,20 +370,20 @@ export default function Book({
         <>
             <Head title="Book a chair" />
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-07.webp" focus="center 45%">
                 <Container className="py-10 sm:py-14">
                     <p className="site-eyebrow mb-3">Book a chair</p>
                     <h1 className="site-display text-3xl sm:text-4xl lg:text-5xl">
                         A few quick questions.
                     </h1>
-                    <p className="text-smoke mt-3 text-sm sm:text-base">
+                    <p className="mt-3 text-sm text-smoke sm:text-base">
                         {branch.name} · {branch.address.line}
                     </p>
 
                     {preselectedStyle && (
-                        <div className="site-panel border-gold/50 bg-panel-alt mt-7 flex items-start gap-3 p-4">
+                        <div className="site-panel mt-7 flex items-start gap-3 border-gold/50 bg-panel-alt p-4">
                             <Scissors
-                                className="text-gold mt-0.5 size-5 shrink-0"
+                                className="mt-0.5 size-5 shrink-0 text-gold"
                                 aria-hidden="true"
                             />
                             <p className="text-sm">
@@ -411,13 +411,13 @@ export default function Book({
                         />
                     </div>
                 </Container>
-            </section>
+            </PageHero>
 
             <Container className="py-10 sm:py-14">
                 <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
                     <div
                         key={step}
-                        className="animate-in fade-in slide-in-from-bottom-2 duration-300"
+                        className="animate-in duration-300 fade-in slide-in-from-bottom-2"
                     >
                         {/* 1. Where ----------------------------------------- */}
                         {step === 0 && (
@@ -468,7 +468,7 @@ export default function Book({
                                 </div>
 
                                 {!branch.house_call_enabled && (
-                                    <p className="text-smoke text-sm">
+                                    <p className="text-sm text-smoke">
                                         House calls are not switched on at this
                                         branch yet.
                                     </p>
@@ -513,9 +513,10 @@ export default function Book({
                                     />
                                 </div>
 
-                                <p className="text-smoke text-xs leading-relaxed">
-                                    Picking the other card later clears what you chose off
-                                    this one, because the two menus are not the same.
+                                <p className="text-xs leading-relaxed text-smoke">
+                                    Picking the other card later clears what you
+                                    chose off this one, because the two menus
+                                    are not the same.
                                 </p>
                             </div>
                         )}
@@ -537,7 +538,6 @@ export default function Book({
                                     />
                                 )}
 
-
                                 {visibleCategories.map((category) => (
                                     <div key={category.slug}>
                                         <h3 className="site-eyebrow mb-3">
@@ -558,7 +558,9 @@ export default function Book({
                                                             aria-pressed={on}
                                                             onClick={() =>
                                                                 setSelected(
-                                                                    (current) =>
+                                                                    (
+                                                                        current,
+                                                                    ) =>
                                                                         on
                                                                             ? current.filter(
                                                                                   (
@@ -601,14 +603,14 @@ export default function Book({
                                                                             service.name
                                                                         }
                                                                     </span>
-                                                                    <span className="text-gold text-sm font-semibold tabular-nums">
+                                                                    <span className="text-sm font-semibold text-gold tabular-nums">
                                                                         {service
                                                                             .price
                                                                             ?.formatted ??
                                                                             '—'}
                                                                     </span>
                                                                 </span>
-                                                                <span className="text-smoke mt-1 flex items-center gap-1.5 text-xs">
+                                                                <span className="mt-1 flex items-center gap-1.5 text-xs text-smoke">
                                                                     <Clock
                                                                         className="size-3"
                                                                         aria-hidden="true"
@@ -618,7 +620,7 @@ export default function Book({
                                                                     }{' '}
                                                                     min
                                                                     {service.requires_patch_test && (
-                                                                        <span className="text-gold ml-2">
+                                                                        <span className="ml-2 text-gold">
                                                                             Patch
                                                                             test
                                                                             needed
@@ -713,7 +715,7 @@ export default function Book({
                                 </div>
 
                                 {slot !== null && (
-                                    <p className="text-smoke text-xs leading-relaxed">
+                                    <p className="text-xs leading-relaxed text-smoke">
                                         {slot.label}, with{' '}
                                         {formatDuration(selection.totalMinutes)}{' '}
                                         held in the chair for you.
@@ -723,10 +725,10 @@ export default function Book({
                                 {availability?.closed && (
                                     <div className="site-panel flex items-start gap-3 p-4">
                                         <TriangleAlert
-                                            className="text-gold mt-0.5 size-5 shrink-0"
+                                            className="mt-0.5 size-5 shrink-0 text-gold"
                                             aria-hidden="true"
                                         />
-                                        <p className="text-smoke text-sm">
+                                        <p className="text-sm text-smoke">
                                             {availability.reason}
                                         </p>
                                     </div>
@@ -752,7 +754,7 @@ export default function Book({
                                     </label>
                                     <div className="relative">
                                         <Phone
-                                            className="text-smoke absolute top-1/2 left-4 size-4 -translate-y-1/2"
+                                            className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-smoke"
                                             aria-hidden="true"
                                         />
                                         <input
@@ -767,27 +769,27 @@ export default function Book({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="border-bone/15 bg-panel text-bone placeholder:text-smoke focus:border-gold h-13 w-full rounded-xl border pr-4 pl-11 outline-none"
+                                            className="h-13 w-full rounded-xl border border-bone/15 bg-panel pr-4 pl-11 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                         />
                                         {lookup.processing && (
                                             <Loader2
-                                                className="text-gold absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin"
+                                                className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-gold"
                                                 aria-hidden="true"
                                             />
                                         )}
                                     </div>
                                     {form.errors.phone && (
-                                        <p className="text-stop mt-2 text-sm">
+                                        <p className="mt-2 text-sm text-stop">
                                             {form.errors.phone}
                                         </p>
                                     )}
                                 </div>
 
                                 {known?.found && (
-                                    <div className="site-panel border-gold/50 bg-panel-alt animate-in fade-in slide-in-from-top-2 p-4 duration-300">
+                                    <div className="site-panel animate-in border-gold/50 bg-panel-alt p-4 duration-300 fade-in slide-in-from-top-2">
                                         <div className="flex items-start gap-3">
                                             <Sparkles
-                                                className="text-gold mt-0.5 size-5 shrink-0"
+                                                className="mt-0.5 size-5 shrink-0 text-gold"
                                                 aria-hidden="true"
                                             />
                                             <div className="min-w-0 flex-1 text-sm">
@@ -795,7 +797,7 @@ export default function Book({
                                                     Is this you,{' '}
                                                     {known.first_name}?
                                                 </p>
-                                                <p className="text-smoke mt-0.5">
+                                                <p className="mt-0.5 text-smoke">
                                                     Account{' '}
                                                     {known.account_number}
                                                     {known.visit_count > 0 &&
@@ -808,7 +810,7 @@ export default function Book({
                                                 </p>
 
                                                 {nameConfirmed ? (
-                                                    <p className="text-gold mt-3 flex items-center gap-1.5 font-medium">
+                                                    <p className="mt-3 flex items-center gap-1.5 font-medium text-gold">
                                                         <Check
                                                             className="size-4"
                                                             aria-hidden="true"
@@ -844,12 +846,12 @@ export default function Book({
                                 )}
 
                                 {known !== null && !known.found && (
-                                    <div className="site-panel animate-in fade-in flex items-start gap-3 p-4 duration-300">
+                                    <div className="site-panel flex animate-in items-start gap-3 p-4 duration-300 fade-in">
                                         <Sparkles
-                                            className="text-gold mt-0.5 size-5 shrink-0"
+                                            className="mt-0.5 size-5 shrink-0 text-gold"
                                             aria-hidden="true"
                                         />
-                                        <p className="text-smoke text-sm">
+                                        <p className="text-sm text-smoke">
                                             First time with us. We will open an
                                             account and issue your account
                                             number.
@@ -862,7 +864,7 @@ export default function Book({
                                         <p className="text-sm font-semibold">
                                             You already have a booking
                                         </p>
-                                        <ul className="text-smoke mt-2 space-y-1 text-sm">
+                                        <ul className="mt-2 space-y-1 text-sm text-smoke">
                                             {upcoming.map((booking) => (
                                                 <li key={booking.id}>
                                                     {booking.when_label} ·{' '}
@@ -870,7 +872,7 @@ export default function Book({
                                                 </li>
                                             ))}
                                         </ul>
-                                        <p className="text-smoke mt-2 text-xs">
+                                        <p className="mt-2 text-xs text-smoke">
                                             Booking again adds a second visit,
                                             it does not replace that one.
                                         </p>
@@ -896,20 +898,20 @@ export default function Book({
                                                 event.target.value,
                                             )
                                         }
-                                        className="border-bone/15 bg-panel text-bone placeholder:text-smoke focus:border-gold h-13 w-full rounded-xl border px-4 outline-none"
+                                        className="h-13 w-full rounded-xl border border-bone/15 bg-panel px-4 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                     />
                                     {form.errors.name && (
-                                        <p className="text-stop mt-2 text-sm">
+                                        <p className="mt-2 text-sm text-stop">
                                             {form.errors.name}
                                         </p>
                                     )}
                                 </div>
 
                                 {mode === 'house_call' && (
-                                    <div className="site-panel animate-in fade-in space-y-4 p-5 duration-300">
+                                    <div className="site-panel animate-in space-y-4 p-5 duration-300 fade-in">
                                         <div className="flex items-center gap-2.5">
                                             <Car
-                                                className="text-gold size-5"
+                                                className="size-5 text-gold"
                                                 aria-hidden="true"
                                             />
                                             <h3 className="font-semibold">
@@ -936,10 +938,10 @@ export default function Book({
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="border-bone/15 bg-panel-alt text-bone placeholder:text-smoke focus:border-gold h-13 w-full rounded-xl border px-4 outline-none"
+                                                className="h-13 w-full rounded-xl border border-bone/15 bg-panel-alt px-4 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                             />
                                             {form.errors.address_line && (
-                                                <p className="text-stop mt-2 text-sm">
+                                                <p className="mt-2 text-sm text-stop">
                                                     {form.errors.address_line}
                                                 </p>
                                             )}
@@ -963,7 +965,7 @@ export default function Book({
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="border-bone/15 bg-panel-alt text-bone placeholder:text-smoke focus:border-gold h-13 w-full rounded-xl border px-4 outline-none"
+                                                className="h-13 w-full rounded-xl border border-bone/15 bg-panel-alt px-4 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                             />
                                         </div>
 
@@ -973,7 +975,7 @@ export default function Book({
                                                 className="mb-2 block text-sm font-medium"
                                             >
                                                 How to find you{' '}
-                                                <span className="text-smoke font-normal">
+                                                <span className="font-normal text-smoke">
                                                     (optional)
                                                 </span>
                                             </label>
@@ -990,11 +992,11 @@ export default function Book({
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="border-bone/15 bg-panel-alt text-bone placeholder:text-smoke focus:border-gold w-full rounded-xl border px-4 py-3 outline-none"
+                                                className="w-full rounded-xl border border-bone/15 bg-panel-alt px-4 py-3 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                             />
                                         </div>
 
-                                        <p className="text-smoke text-xs">
+                                        <p className="text-xs text-smoke">
                                             A travel fee is added to your bill
                                             and confirmed before your barber
                                             leaves.
@@ -1009,7 +1011,7 @@ export default function Book({
                                             className="mb-2 block text-sm font-medium"
                                         >
                                             Style you want{' '}
-                                            <span className="text-smoke font-normal">
+                                            <span className="font-normal text-smoke">
                                                 (optional)
                                             </span>
                                         </label>
@@ -1019,7 +1021,7 @@ export default function Book({
                                             onChange={(event) =>
                                                 setStyleId(event.target.value)
                                             }
-                                            className="border-bone/15 bg-panel text-bone focus:border-gold h-13 w-full rounded-xl border px-4 outline-none"
+                                            className="h-13 w-full rounded-xl border border-bone/15 bg-panel px-4 text-bone outline-none focus:border-gold"
                                         >
                                             <option value="">
                                                 Let the barber advise
@@ -1042,7 +1044,7 @@ export default function Book({
                                         className="mb-2 block text-sm font-medium"
                                     >
                                         Anything we should know{' '}
-                                        <span className="text-smoke font-normal">
+                                        <span className="font-normal text-smoke">
                                             (optional)
                                         </span>
                                     </label>
@@ -1057,14 +1059,14 @@ export default function Book({
                                             )
                                         }
                                         placeholder="Grade 1 on the sides, leave the top"
-                                        className="border-bone/15 bg-panel text-bone placeholder:text-smoke focus:border-gold w-full rounded-xl border px-4 py-3 outline-none"
+                                        className="w-full rounded-xl border border-bone/15 bg-panel px-4 py-3 text-bone outline-none placeholder:text-smoke focus:border-gold"
                                     />
                                 </div>
 
                                 {form.errors.start && (
-                                    <div className="site-panel border-stop/50 flex items-start gap-3 p-4">
+                                    <div className="site-panel flex items-start gap-3 border-stop/50 p-4">
                                         <TriangleAlert
-                                            className="text-stop mt-0.5 size-5 shrink-0"
+                                            className="mt-0.5 size-5 shrink-0 text-stop"
                                             aria-hidden="true"
                                         />
                                         <p className="text-sm">
@@ -1150,37 +1152,42 @@ export default function Book({
                               prices, barbers and free slots are all per branch
                               and none of the answers so far would still hold.
                             */}
-                            {mode === 'scheduled' && site.branches.length > 1 && (
-                                <label className="mb-4 block">
-                                    <span className="site-eyebrow mb-1.5 block">
-                                        Branch
-                                    </span>
-                                    <select
-                                        value={branch.slug}
-                                        onChange={(event) =>
-                                            router.get(
-                                                '/book',
-                                                { branch: event.target.value },
-                                                { preserveState: false },
-                                            )
-                                        }
-                                        className="border-bone/15 bg-panel-alt text-bone focus:border-gold h-11 w-full rounded-lg border px-3 text-sm outline-none"
-                                    >
-                                        {site.branches.map((option) => (
-                                            <option
-                                                key={option.slug}
-                                                value={option.slug}
-                                            >
-                                                {option.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <span className="text-smoke mt-1.5 block text-xs">
-                                        Switching starts the booking again:
-                                        prices and free times differ per branch.
-                                    </span>
-                                </label>
-                            )}
+                            {mode === 'scheduled' &&
+                                site.branches.length > 1 && (
+                                    <label className="mb-4 block">
+                                        <span className="site-eyebrow mb-1.5 block">
+                                            Branch
+                                        </span>
+                                        <select
+                                            value={branch.slug}
+                                            onChange={(event) =>
+                                                router.get(
+                                                    '/book',
+                                                    {
+                                                        branch: event.target
+                                                            .value,
+                                                    },
+                                                    { preserveState: false },
+                                                )
+                                            }
+                                            className="h-11 w-full rounded-lg border border-bone/15 bg-panel-alt px-3 text-sm text-bone outline-none focus:border-gold"
+                                        >
+                                            {site.branches.map((option) => (
+                                                <option
+                                                    key={option.slug}
+                                                    value={option.slug}
+                                                >
+                                                    {option.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <span className="mt-1.5 block text-xs text-smoke">
+                                            Switching starts the booking again:
+                                            prices and free times differ per
+                                            branch.
+                                        </span>
+                                    </label>
+                                )}
 
                             <dl className="space-y-2 text-sm">
                                 {/* Which shop, or which address: "House call"
@@ -1247,9 +1254,9 @@ export default function Book({
                                 />
                             </dl>
 
-                            <div className="border-bone/8 mt-4 border-t pt-4">
+                            <div className="mt-4 border-t border-bone/8 pt-4">
                                 {selection.services.length === 0 ? (
-                                    <p className="text-smoke text-sm">
+                                    <p className="text-sm text-smoke">
                                         No services picked yet.
                                     </p>
                                 ) : (
@@ -1262,7 +1269,7 @@ export default function Book({
                                                 <span className="text-bone/85">
                                                     {service.name}
                                                 </span>
-                                                <span className="text-smoke shrink-0 tabular-nums">
+                                                <span className="shrink-0 text-smoke tabular-nums">
                                                     {service.price?.formatted}
                                                 </span>
                                             </li>
@@ -1272,7 +1279,7 @@ export default function Book({
                                                 <span className="text-bone/85">
                                                     Travel fee
                                                 </span>
-                                                <span className="text-smoke shrink-0">
+                                                <span className="shrink-0 text-smoke">
                                                     added at confirmation
                                                 </span>
                                             </li>
@@ -1281,13 +1288,13 @@ export default function Book({
                                 )}
                             </div>
 
-                            <div className="border-bone/8 mt-4 flex items-baseline justify-between border-t pt-4">
+                            <div className="mt-4 flex items-baseline justify-between border-t border-bone/8 pt-4">
                                 <span className="text-sm font-medium">
                                     {mode === 'house_call'
                                         ? 'Services'
                                         : 'Total'}
                                 </span>
-                                <span className="site-display text-gold text-2xl tabular-nums">
+                                <span className="site-display text-2xl text-gold tabular-nums">
                                     {formatCents(
                                         selection.totalCents,
                                         selection.currency,
@@ -1296,13 +1303,13 @@ export default function Book({
                             </div>
 
                             {selection.totalMinutes > 0 && (
-                                <p className="text-smoke mt-2 text-sm">
+                                <p className="mt-2 text-sm text-smoke">
                                     {formatDuration(selection.totalMinutes)} in
                                     the chair
                                 </p>
                             )}
 
-                            <p className="text-smoke mt-4 text-xs leading-relaxed">
+                            <p className="mt-4 text-xs leading-relaxed text-smoke">
                                 Nothing is charged now. You pay after your cut.
                             </p>
                         </div>
@@ -1356,23 +1363,23 @@ function SlotClash({
     onRepick: () => void;
 }) {
     return (
-        <div className="site-panel border-gold/60 flex items-start gap-3 p-4">
+        <div className="site-panel flex items-start gap-3 border-gold/60 p-4">
             <TriangleAlert
-                className="text-gold mt-0.5 size-5 shrink-0"
+                className="mt-0.5 size-5 shrink-0 text-gold"
                 aria-hidden="true"
             />
             <div className="text-sm">
                 <p className="font-semibold">
                     That no longer fits the time you picked.
                 </p>
-                <p className="text-smoke mt-0.5">
+                <p className="mt-0.5 text-smoke">
                     {formatDuration(minutes)} does not fit at {label}. Pick
                     another time, or drop a service.
                 </p>
                 <button
                     type="button"
                     onClick={onRepick}
-                    className="text-gold mt-2 underline underline-offset-4"
+                    className="mt-2 text-gold underline underline-offset-4"
                 >
                     Pick another time
                 </button>
@@ -1396,7 +1403,7 @@ function SummaryRow({
 }) {
     return (
         <div className="flex justify-between gap-3">
-            <dt className="text-smoke shrink-0">{label}</dt>
+            <dt className="shrink-0 text-smoke">{label}</dt>
             <dd className="min-w-0 text-right">
                 {value === null ? (
                     onPick ? (
@@ -1414,7 +1421,7 @@ function SummaryRow({
                     <>
                         <span className="block truncate">{value}</span>
                         {detail && (
-                            <span className="text-smoke block truncate text-xs">
+                            <span className="block truncate text-xs text-smoke">
                                 {detail}
                             </span>
                         )}
@@ -1436,12 +1443,12 @@ function StepHeading({
 }) {
     return (
         <div className="flex gap-4">
-            <span className="bg-gold/12 text-gold flex size-11 shrink-0 items-center justify-center rounded-full">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold/12 text-gold">
                 <Icon className="size-5" aria-hidden="true" />
             </span>
             <div>
                 <h2 className="site-display text-2xl sm:text-3xl">{title}</h2>
-                <p className="text-smoke mt-1 text-sm">{lede}</p>
+                <p className="mt-1 text-sm text-smoke">{lede}</p>
             </div>
         </div>
     );
@@ -1487,16 +1494,16 @@ function ChoiceCard({
             </span>
 
             <span className="site-display text-2xl">{title}</span>
-            <span className="text-gold mt-1 text-sm">{lede}</span>
+            <span className="mt-1 text-sm text-gold">{lede}</span>
 
             <ul className="mt-5 space-y-2">
                 {points.map((point) => (
                     <li
                         key={point}
-                        className="text-smoke flex gap-2.5 text-sm leading-relaxed"
+                        className="flex gap-2.5 text-sm leading-relaxed text-smoke"
                     >
                         <span
-                            className="bg-gold mt-2 size-1 shrink-0 rounded-full"
+                            className="mt-2 size-1 shrink-0 rounded-full bg-gold"
                             aria-hidden="true"
                         />
                         {point}
@@ -1530,23 +1537,30 @@ function BarberOption({
                 active ? 'border-gold bg-panel-alt' : 'hover:border-gold/40',
             )}
         >
-            <span className="bg-panel-alt flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full">
+            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-panel-alt">
                 {photo ? (
-                    <img src={photo} alt="" className="size-full object-cover" />
+                    <img
+                        src={photo}
+                        alt=""
+                        className="size-full object-cover"
+                    />
                 ) : (
-                    <Users className="text-gold/50 size-5" aria-hidden="true" />
+                    <Users className="size-5 text-gold/50" aria-hidden="true" />
                 )}
             </span>
             <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{name}</span>
                 {title && (
-                    <span className="text-smoke block truncate text-xs">
+                    <span className="block truncate text-xs text-smoke">
                         {title}
                     </span>
                 )}
             </span>
             {active && (
-                <Check className="text-gold size-5 shrink-0" aria-hidden="true" />
+                <Check
+                    className="size-5 shrink-0 text-gold"
+                    aria-hidden="true"
+                />
             )}
         </button>
     );

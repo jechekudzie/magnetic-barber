@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { SiteLink } from '@/components/site/button';
+import { PageHero } from '@/components/site/page-hero';
 import { PriceRow } from '@/components/site/price-row';
 import { Container, Section } from '@/components/site/section';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,9 @@ export default function Services({ site, categories }: ServicesProps) {
     // The chosen card, anything priced the same on both, and the kids cut,
     // which the shop prints on the men's card.
     const onThisCard = (audience: Audience): boolean =>
-        audience === card || audience === 'unisex' || (audience === 'kids' && card === 'men');
+        audience === card ||
+        audience === 'unisex' ||
+        (audience === 'kids' && card === 'men');
 
     const forCard = categories
         .map((category) => ({
@@ -55,7 +58,7 @@ export default function Services({ site, categories }: ServicesProps) {
                 />
             </Head>
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-03.webp" focus="center 40%">
                 <Container className="py-16 sm:py-20">
                     <p className="site-eyebrow mb-4">
                         The men's and ladies' price cards
@@ -63,13 +66,13 @@ export default function Services({ site, categories }: ServicesProps) {
                     <h1 className="site-display max-w-2xl text-4xl sm:text-5xl lg:text-6xl">
                         Prices, in full, before you sit down.
                     </h1>
-                    <p className="text-smoke mt-5 max-w-xl leading-relaxed">
+                    <p className="mt-5 max-w-xl leading-relaxed text-smoke">
                         {branch
                             ? `Showing ${branch.name}. Prices and times are set per branch and update here the moment they change.`
                             : 'Prices are set per branch and update here the moment they change.'}
                     </p>
                 </Container>
-            </section>
+            </PageHero>
 
             {categories.length === 0 ? (
                 <Section>
@@ -86,7 +89,7 @@ export default function Services({ site, categories }: ServicesProps) {
                     <div
                         role="tablist"
                         aria-label="Price card"
-                        className="border-bone/8 bg-panel mb-8 flex max-w-xs rounded-full border p-1"
+                        className="mb-8 flex max-w-xs rounded-full border border-bone/8 bg-panel p-1"
                     >
                         {CARDS.map((option) => (
                             <button
@@ -110,7 +113,7 @@ export default function Services({ site, categories }: ServicesProps) {
                         ))}
                     </div>
 
-                    <div className="scrollbar-none -mx-5 mb-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+                    <div className="-mx-5 mb-10 scrollbar-none flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
                         <FilterChip
                             label="Everything"
                             active={active === 'all'}
@@ -134,18 +137,20 @@ export default function Services({ site, categories }: ServicesProps) {
                                         {category.name}
                                     </h2>
                                     {category.tagline && (
-                                        <p className="text-smoke mt-1.5 text-sm">
+                                        <p className="mt-1.5 text-sm text-smoke">
                                             {category.tagline}
                                         </p>
                                     )}
                                 </div>
                                 <ul className="site-panel px-5 sm:px-7">
-                                    {(category.services ?? []).map((service) => (
-                                        <PriceRow
-                                            key={service.slug}
-                                            service={service}
-                                        />
-                                    ))}
+                                    {(category.services ?? []).map(
+                                        (service) => (
+                                            <PriceRow
+                                                key={service.slug}
+                                                service={service}
+                                            />
+                                        ),
+                                    )}
                                 </ul>
                             </div>
                         ))}
@@ -156,7 +161,7 @@ export default function Services({ site, categories }: ServicesProps) {
                             <h2 className="site-display text-2xl">
                                 Ready when you are.
                             </h2>
-                            <p className="text-smoke mt-1.5 text-sm">
+                            <p className="mt-1.5 text-sm text-smoke">
                                 Book a chair, or message us and we will sort it.
                             </p>
                         </div>

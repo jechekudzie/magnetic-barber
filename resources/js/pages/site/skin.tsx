@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Camera, ClipboardList, Repeat, ShieldCheck } from 'lucide-react';
 import { SiteLink } from '@/components/site/button';
+import { PageHero } from '@/components/site/page-hero';
 import { PlanCard } from '@/components/site/plan-card';
 import { PriceRow } from '@/components/site/price-row';
 import { Container, Section } from '@/components/site/section';
@@ -51,7 +52,7 @@ export default function Skin({ site, services, plans, team }: SkinProps) {
                 />
             </Head>
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-01.webp" focus="center 50%">
                 <Container className="py-16 sm:py-24">
                     <p className="site-eyebrow mb-5">The Skin Room</p>
                     <h1 className="site-display text-5xl sm:text-6xl lg:text-7xl">
@@ -61,7 +62,7 @@ export default function Skin({ site, services, plans, team }: SkinProps) {
                         <br />
                         <span className="text-gold">Clear goals.</span>
                     </h1>
-                    <p className="text-smoke mt-7 max-w-xl text-lg leading-relaxed">
+                    <p className="mt-7 max-w-xl text-lg leading-relaxed text-smoke">
                         Booked like any other service, on its own or added to a
                         cut. Invest in your skin. It is going to represent you
                         for a long time.
@@ -70,7 +71,7 @@ export default function Skin({ site, services, plans, team }: SkinProps) {
                         Book a facial
                     </SiteLink>
                 </Container>
-            </section>
+            </PageHero>
 
             {services.length > 0 && (
                 <Section
@@ -102,17 +103,17 @@ export default function Skin({ site, services, plans, team }: SkinProps) {
                             key={promise.title}
                             className="site-panel flex gap-4 p-6"
                         >
-                            <span className="bg-gold/12 text-gold flex size-11 shrink-0 items-center justify-center rounded-full">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold/12 text-gold">
                                 <promise.icon
                                     className="size-5"
                                     aria-hidden="true"
                                 />
                             </span>
                             <div>
-                                <h3 className="text-bone font-semibold">
+                                <h3 className="font-semibold text-bone">
                                     {promise.title}
                                 </h3>
-                                <p className="text-smoke mt-1.5 text-sm leading-relaxed">
+                                <p className="mt-1.5 text-sm leading-relaxed text-smoke">
                                     {promise.body}
                                 </p>
                             </div>

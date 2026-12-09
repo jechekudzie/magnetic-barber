@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { SiteButton, SiteLink } from '@/components/site/button';
+import { PageHero } from '@/components/site/page-hero';
 import { Container } from '@/components/site/section';
 import { cn } from '@/lib/utils';
 import type { Money, SiteShared } from '@/types/catalog';
@@ -75,39 +76,51 @@ function VisitCard({ visit, past }: { visit: Visit; past: boolean }) {
                         {visit.day_label}
                         {visit.time_label ? ` at ${visit.time_label}` : ''}
                     </p>
-                    <p className="text-smoke mt-1 text-sm">
+                    <p className="mt-1 text-sm text-smoke">
                         {visit.reference} · {visit.status_label}
                     </p>
                 </div>
 
-                <p className="site-display text-gold text-xl tabular-nums">
+                <p className="site-display text-xl text-gold tabular-nums">
                     {visit.total.formatted}
                 </p>
             </div>
 
             <dl className="mt-5 space-y-2 text-sm">
                 <div className="flex gap-3">
-                    <dt className="text-smoke w-20 shrink-0">
-                        <Scissors className="mr-1.5 inline size-3.5" aria-hidden="true" />
+                    <dt className="w-20 shrink-0 text-smoke">
+                        <Scissors
+                            className="mr-1.5 inline size-3.5"
+                            aria-hidden="true"
+                        />
                         What
                     </dt>
                     <dd>
                         {visit.services.join(', ') || '—'}
-                        <span className="text-smoke"> · {visit.duration_minutes} min</span>
+                        <span className="text-smoke">
+                            {' '}
+                            · {visit.duration_minutes} min
+                        </span>
                     </dd>
                 </div>
 
                 <div className="flex gap-3">
-                    <dt className="text-smoke w-20 shrink-0">
-                        <User className="mr-1.5 inline size-3.5" aria-hidden="true" />
+                    <dt className="w-20 shrink-0 text-smoke">
+                        <User
+                            className="mr-1.5 inline size-3.5"
+                            aria-hidden="true"
+                        />
                         Who
                     </dt>
                     <dd>{visit.barber ?? 'Any barber'}</dd>
                 </div>
 
                 <div className="flex gap-3">
-                    <dt className="text-smoke w-20 shrink-0">
-                        <MapPin className="mr-1.5 inline size-3.5" aria-hidden="true" />
+                    <dt className="w-20 shrink-0 text-smoke">
+                        <MapPin
+                            className="mr-1.5 inline size-3.5"
+                            aria-hidden="true"
+                        />
                         Where
                     </dt>
                     <dd>
@@ -118,23 +131,26 @@ function VisitCard({ visit, past }: { visit: Visit; past: boolean }) {
             </dl>
 
             {visit.note && (
-                <p className="text-smoke mt-4 text-sm italic">“{visit.note}”</p>
+                <p className="mt-4 text-sm text-smoke italic">“{visit.note}”</p>
             )}
 
             {!past && (
-                <div className="border-bone/8 mt-5 flex flex-wrap items-center gap-3 border-t pt-5">
+                <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-bone/8 pt-5">
                     {visit.is_paid_in_full ? (
-                        <span className="text-go inline-flex items-center gap-1.5 text-sm font-medium">
-                            <CircleCheck className="size-4" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-go">
+                            <CircleCheck
+                                className="size-4"
+                                aria-hidden="true"
+                            />
                             Paid
                         </span>
                     ) : visit.is_secured ? (
-                        <span className="text-gold inline-flex items-center gap-1.5 text-sm font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-gold">
                             <Clock className="size-4" aria-hidden="true" />
                             Chair held, {visit.outstanding.formatted} to settle
                         </span>
                     ) : (
-                        <span className="text-smoke text-sm">
+                        <span className="text-sm text-smoke">
                             {visit.outstanding.formatted} to pay at the shop
                         </span>
                     )}
@@ -144,7 +160,9 @@ function VisitCard({ visit, past }: { visit: Visit; past: boolean }) {
                     {visit.may_cancel &&
                         (confirming ? (
                             <>
-                                <span className="text-smoke text-sm">Sure?</span>
+                                <span className="text-sm text-smoke">
+                                    Sure?
+                                </span>
                                 <SiteButton
                                     variant="outline"
                                     size="sm"
@@ -152,7 +170,11 @@ function VisitCard({ visit, past }: { visit: Visit; past: boolean }) {
                                 >
                                     Keep it
                                 </SiteButton>
-                                <SiteButton size="sm" disabled={busy} onClick={cancel}>
+                                <SiteButton
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={cancel}
+                                >
                                     Cancel it
                                 </SiteButton>
                             </>
@@ -242,10 +264,10 @@ function PasswordPanel() {
                         onChange={(event) =>
                             form.setData(field, event.target.value)
                         }
-                        className="border-bone/15 bg-panel-alt text-bone focus:border-gold h-11 w-full rounded-lg border px-3 text-sm outline-none"
+                        className="h-11 w-full rounded-lg border border-bone/15 bg-panel-alt px-3 text-sm text-bone outline-none focus:border-gold"
                     />
                     {form.errors[field] && (
-                        <p className="text-stop mt-1.5 text-xs">
+                        <p className="mt-1.5 text-xs text-stop">
                             {form.errors[field]}
                         </p>
                     )}
@@ -315,25 +337,29 @@ export default function Account({
         <>
             <Head title="My account" />
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-09.webp" focus="center 40%">
                 <Container className="py-10 sm:py-14">
                     <p className="site-eyebrow mb-3">My account</p>
                     <h1 className="site-display text-3xl sm:text-4xl lg:text-5xl">
                         {client.name}
                     </h1>
-                    <p className="text-smoke mt-3 text-sm sm:text-base">
+                    <p className="mt-3 text-sm text-smoke sm:text-base">
                         {client.phone}
-                        {client.account_number ? ` · ${client.account_number}` : ''}
-                        {client.member_since ? ` · with us since ${client.member_since}` : ''}
+                        {client.account_number
+                            ? ` · ${client.account_number}`
+                            : ''}
+                        {client.member_since
+                            ? ` · with us since ${client.member_since}`
+                            : ''}
                     </p>
                 </Container>
-            </section>
+            </PageHero>
 
             <Container className="py-10 sm:py-14">
                 {errors?.booking && (
-                    <div className="site-panel border-stop/50 mb-8 flex items-start gap-3 p-4">
+                    <div className="site-panel mb-8 flex items-start gap-3 border-stop/50 p-4">
                         <TriangleAlert
-                            className="text-stop mt-0.5 size-5 shrink-0"
+                            className="mt-0.5 size-5 shrink-0 text-stop"
                             aria-hidden="true"
                         />
                         <p className="text-sm">{errors.booking}</p>
@@ -346,19 +372,28 @@ export default function Account({
 
                         {upcoming.length === 0 ? (
                             <div className="site-panel p-6 sm:p-8">
-                                <p className="site-display text-xl">Nothing booked</p>
-                                <p className="text-smoke mt-2 text-sm">
+                                <p className="site-display text-xl">
+                                    Nothing booked
+                                </p>
+                                <p className="mt-2 text-sm text-smoke">
                                     Your chair is a minute away.
                                 </p>
                                 <SiteLink href="/book" className="mt-5">
-                                    <CalendarDays className="size-4" aria-hidden="true" />
+                                    <CalendarDays
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     Book a chair
                                 </SiteLink>
                             </div>
                         ) : (
                             <div className="space-y-4">
                                 {upcoming.map((visit) => (
-                                    <VisitCard key={visit.id} visit={visit} past={false} />
+                                    <VisitCard
+                                        key={visit.id}
+                                        visit={visit}
+                                        past={false}
+                                    />
                                 ))}
                             </div>
                         )}
@@ -366,11 +401,16 @@ export default function Account({
                         {past.length > 0 && (
                             <>
                                 <h2 className="site-eyebrow mt-12 mb-4">
-                                    Been in {past.length} time{past.length === 1 ? '' : 's'}
+                                    Been in {past.length} time
+                                    {past.length === 1 ? '' : 's'}
                                 </h2>
                                 <div className="space-y-4">
                                     {past.slice(0, 10).map((visit) => (
-                                        <VisitCard key={visit.id} visit={visit} past />
+                                        <VisitCard
+                                            key={visit.id}
+                                            visit={visit}
+                                            past
+                                        />
                                     ))}
                                 </div>
                             </>
@@ -381,44 +421,51 @@ export default function Account({
                         <div className="site-panel p-5">
                             <h2 className="site-eyebrow mb-4">Your points</h2>
 
-                            <p className="site-display text-gold text-4xl tabular-nums">
+                            <p className="site-display text-4xl text-gold tabular-nums">
                                 {loyalty.points}
                             </p>
-                            <p className="text-smoke mt-1 text-sm">
+                            <p className="mt-1 text-sm text-smoke">
                                 worth {loyalty.value.formatted} off a bill
                             </p>
 
                             {loyalty.redeemable ? (
-                                <div className="border-go/40 bg-panel-alt mt-5 rounded-xl border p-4">
-                                    <p className="text-go inline-flex items-center gap-2 text-sm font-semibold">
-                                        <Gift className="size-4" aria-hidden="true" />
+                                <div className="mt-5 rounded-xl border border-go/40 bg-panel-alt p-4">
+                                    <p className="inline-flex items-center gap-2 text-sm font-semibold text-go">
+                                        <Gift
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
                                         Ready to spend
                                     </p>
-                                    <p className="text-smoke mt-1.5 text-sm leading-relaxed">
-                                        Take {loyalty.reward.formatted} off your next cut.
-                                        Mention it at the desk.
+                                    <p className="mt-1.5 text-sm leading-relaxed text-smoke">
+                                        Take {loyalty.reward.formatted} off your
+                                        next cut. Mention it at the desk.
                                     </p>
                                 </div>
                             ) : (
                                 <div className="mt-5">
-                                    <div className="bg-panel-alt h-1.5 overflow-hidden rounded-full">
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-panel-alt">
                                         <div
-                                            className="bg-gold h-full rounded-full"
+                                            className="h-full rounded-full bg-gold"
                                             style={{
                                                 width: `${Math.round(progress * 100)}%`,
                                             }}
                                         />
                                     </div>
-                                    <p className="text-smoke mt-3 text-sm leading-relaxed">
+                                    <p className="mt-3 text-sm leading-relaxed text-smoke">
                                         {loyalty.to_next} more point
-                                        {loyalty.to_next === 1 ? '' : 's'} and{' '}
-                                        {loyalty.reward.formatted} comes off a bill.
+                                        {loyalty.to_next === 1
+                                            ? ''
+                                            : 's'} and{' '}
+                                        {loyalty.reward.formatted} comes off a
+                                        bill.
                                     </p>
                                 </div>
                             )}
 
-                            <p className="text-smoke mt-4 text-xs leading-relaxed">
-                                Points land when the shop marks your visit finished.
+                            <p className="mt-4 text-xs leading-relaxed text-smoke">
+                                Points land when the shop marks your visit
+                                finished.
                             </p>
                         </div>
 

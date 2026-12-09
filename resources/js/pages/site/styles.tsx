@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { PageHero } from '@/components/site/page-hero';
 import { Container, Section } from '@/components/site/section';
 import { StyleCard } from '@/components/site/style-card';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,11 @@ const GENDER_LABELS: Record<string, string> = {
     kids: 'Kids',
 };
 
-export default function Styles({ styles, filters, activeFilters }: StylesProps) {
+export default function Styles({
+    styles,
+    filters,
+    activeFilters,
+}: StylesProps) {
     /**
      * Filters live in the query string so a client can send a friend the exact
      * grid they are looking at.
@@ -40,19 +45,19 @@ export default function Styles({ styles, filters, activeFilters }: StylesProps) 
                 />
             </Head>
 
-            <section className="site-glow border-bone/8 border-b">
+            <PageHero image="/images/clients/cut-05.webp" focus="center 35%">
                 <Container className="py-16 sm:py-20">
                     <p className="site-eyebrow mb-4">Style gallery</p>
                     <h1 className="site-display max-w-2xl text-4xl sm:text-5xl lg:text-6xl">
                         Pick your cut by number.
                     </h1>
-                    <p className="text-smoke mt-5 max-w-xl leading-relaxed">
+                    <p className="mt-5 max-w-xl leading-relaxed text-smoke">
                         Every style carries a number. Ask for number 03 at the
                         desk or over WhatsApp and any barber in the shop cuts
                         the same thing.
                     </p>
                 </Container>
-            </section>
+            </PageHero>
 
             <Section>
                 <div className="mb-10 space-y-4">
@@ -82,13 +87,15 @@ export default function Styles({ styles, filters, activeFilters }: StylesProps) 
                                 })),
                             ]}
                             active={activeFilters.hair_type}
-                            onChange={(value) => applyFilter('hair_type', value)}
+                            onChange={(value) =>
+                                applyFilter('hair_type', value)
+                            }
                         />
                     )}
                 </div>
 
                 {styles.length === 0 ? (
-                    <p className="text-smoke py-12 text-center">
+                    <p className="py-12 text-center text-smoke">
                         Nothing matches that combination yet. Try widening the
                         filters.
                     </p>
@@ -118,7 +125,7 @@ function FilterRow({
     return (
         <fieldset>
             <legend className="site-eyebrow mb-3">{legend}</legend>
-            <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="-mx-5 scrollbar-none flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
                 {options.map((option) => (
                     <button
                         key={option.value}
