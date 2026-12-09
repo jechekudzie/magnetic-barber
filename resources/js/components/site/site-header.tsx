@@ -9,10 +9,9 @@ import type { SiteShared } from '@/types/catalog';
 
 const links = [
     { label: 'Home', href: '/' },
-    { label: 'Services', href: '/services' },
+    { label: 'Price Lists', href: '/services' },
     { label: 'Styles', href: '/styles' },
     { label: 'The Skin Room', href: '/skin' },
-    { label: 'Plans', href: '/plans' },
     { label: 'Visit', href: '/visit' },
 ];
 

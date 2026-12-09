@@ -14,7 +14,6 @@ class HomeController extends SiteController
         return inertia('site/home', [
             'site' => $this->shared($branch),
             'featuredServices' => $branch === null ? [] : $this->payload->featuredServices($branch, 6),
-            'featuredStyles' => $this->payload->featuredStyles(6),
             'plans' => $this->payload->plans(),
             'team' => $this->payload->team($branch),
             'reviews' => $this->payload->reviews(6),

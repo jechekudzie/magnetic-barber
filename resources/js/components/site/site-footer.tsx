@@ -12,7 +12,6 @@ const columns = [
             { label: 'Services and prices', href: '/services' },
             { label: 'Style gallery', href: '/styles' },
             { label: 'The Skin Room', href: '/skin' },
-            { label: 'Monthly plans', href: '/plans' },
         ],
     },
     {

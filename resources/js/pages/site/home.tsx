@@ -18,7 +18,6 @@ import { PlanCard } from '@/components/site/plan-card';
 import { PriceRow } from '@/components/site/price-row';
 import { Container, Section } from '@/components/site/section';
 import { StaffCard } from '@/components/site/staff-card';
-import { StyleCard } from '@/components/site/style-card';
 import { isProbablyOpenNow, openingLine } from '@/lib/hours';
 import type {
     Money,
@@ -27,13 +26,11 @@ import type {
     Service,
     SiteShared,
     StaffMember,
-    Style,
 } from '@/types/catalog';
 
 type HomeProps = {
     site: SiteShared;
     featuredServices: Service[];
-    featuredStyles: Style[];
     plans: Plan[];
     team: StaffMember[];
     reviews: { data: Review[]; average_rating: number | null; total: number };
@@ -109,7 +106,6 @@ const retention = [
 export default function Home({
     site,
     featuredServices,
-    featuredStyles,
     plans,
     team,
     reviews,
@@ -331,27 +327,39 @@ export default function Home({
                 </div>
             </Section>
 
-            {/* Style gallery */}
-            {featuredStyles.length > 0 && (
-                <Section
-                    className="bg-panel/30"
-                    eyebrow="Style gallery"
-                    title="Pick your cut by number"
-                    lede="Our own photos, named and numbered, so the order is never lost in translation."
-                    action={
-                        <SiteLink href="/styles" variant="outline">
-                            All styles
-                            <ArrowRight className="size-4" aria-hidden="true" />
-                        </SiteLink>
-                    }
-                >
-                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                        {featuredStyles.map((style) => (
-                            <StyleCard key={style.slug} style={style} />
-                        ))}
-                    </div>
-                </Section>
-            )}
+            {/* Fresh cuts — the shop's own client photos */}
+            <Section
+                className="bg-panel/30"
+                eyebrow="Fresh from the chairs"
+                title="Real cuts, real clients."
+                lede="A few of the looks that walked out of Magnetic — men, ladies and kids. The chair, the fade, the finish."
+                action={
+                    <SiteLink href="/book" variant="outline">
+                        Book yours
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                    </SiteLink>
+                }
+            >
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+                    {Array.from(
+                        { length: 10 },
+                        (_, i) =>
+                            `/images/clients/cut-${String(i + 1).padStart(2, '0')}.webp`,
+                    ).map((src) => (
+                        <div
+                            key={src}
+                            className="group border-bone/8 aspect-[3/4] overflow-hidden rounded-2xl border"
+                        >
+                            <img
+                                src={src}
+                                alt="A fresh cut at Magnetic Barbershop"
+                                loading="lazy"
+                                className="size-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                            />
+                        </div>
+                    ))}
+                </div>
+            </Section>
 
             {/* Featured services */}
             {featuredServices.length > 0 && (
