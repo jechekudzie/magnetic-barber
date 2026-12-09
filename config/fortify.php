@@ -162,11 +162,13 @@ return [
 
     'features' => [
         /*
-         * Public registration is deliberately off. Staff accounts are created
-         * by an owner or manager, and clients never register at all: their
-         * phone number is the account, opened by the booking flow.
+         * Public registration opens a client account only — staff are created
+         * from inside the admin. A client can still book with nothing but a
+         * phone number; registering is optional and simply attaches a password
+         * so they can sign in and see their visits and points. See
+         * App\Actions\Fortify\CreateNewUser.
          */
-        // Features::registration(),
+        Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

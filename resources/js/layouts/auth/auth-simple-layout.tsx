@@ -3,8 +3,10 @@ import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
 /**
- * Staff sign in. Clients never see this: their number is their account and the
- * booking flow creates it for them.
+ * One sign-in for everyone. Staff reach the back of house here; clients who
+ * have made an account reach their own page. Booking never needs this — a
+ * phone number is enough — so an account is optional, for seeing your own
+ * visits and points.
  *
  * The `dark` class is doing real work. Every control in here is a shadcn
  * component reading --foreground, --input and --border, so painting only the
@@ -57,8 +59,8 @@ export default function AuthSimpleLayout({
                     {children}
 
                     <p className="text-muted-foreground text-center text-xs">
-                        Staff only. Clients book with their phone number, no
-                        password needed.
+                        You can always book with just your phone number — an
+                        account is optional, for seeing your visits and points.
                     </p>
                 </div>
             </div>

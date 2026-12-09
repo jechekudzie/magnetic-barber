@@ -98,6 +98,13 @@ export default function Login({ status, canResetPassword }: Props) {
                                 {processing && <Spinner />}
                                 Log in
                             </Button>
+
+                            <p className="text-muted-foreground text-center text-sm">
+                                New here?{' '}
+                                <TextLink href="/register" tabIndex={6}>
+                                    Create an account
+                                </TextLink>
+                            </p>
                         </div>
                     </>
                 )}
