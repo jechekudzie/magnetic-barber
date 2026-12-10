@@ -162,10 +162,18 @@ class BookController extends SiteController
             'note' => $validated['note'] ?? null,
         ]);
 
+        // Remembered for the sign-up offered on the confirmation, so a client
+        // who says yes is not asked for their name and number a second time.
+        // The session, not the URL: a phone number does not belong in a link.
+        $request->session()->put('signup_prefill', [
+            'name' => $validated['name'],
+            'phone' => $validated['phone'],
+        ]);
+
         return to_route('booking.confirmed', ['appointment' => $appointment->ulid]);
     }
 
-    public function confirmed(Request $request, string $appointment): Response
+    public function confirmed(Request $request, string $appointment): Response|RedirectResponse
     {
         $branch = $this->currentBranch($request);
 
@@ -178,9 +186,22 @@ class BookController extends SiteController
             throw new NotFoundHttpException('Booking not found.');
         }
 
+        // The link in a client's WhatsApp message is opened by the shop. Staff
+        // who work the desk land on the booking there, where the actions are,
+        // rather than on the client's confirmation slip.
+        if ($request->user()?->can('appointment.checkin') === true) {
+            return to_route('admin.desk', ['search' => $booked->reference]);
+        }
+
         return inertia('site/booked', [
             'site' => $this->shared($branch),
             'appointment' => ResourcePayload::flatten(new AppointmentResource($booked)),
+            // A booking opens an account with no password. Offer to finish it
+            // to a guest whose number has none yet; nobody already signed in
+            // or already registered is asked.
+            'canCreateAccount' => $request->user() === null
+                && $booked->client !== null
+                && $booked->client->password === null,
         ]);
     }
 

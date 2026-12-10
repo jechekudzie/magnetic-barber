@@ -20,13 +20,15 @@ import type { SiteShared } from '@/types/catalog';
 export default function Booked({
     site,
     appointment,
+    canCreateAccount,
 }: {
     site: SiteShared;
     appointment: Appointment;
+    canCreateAccount: boolean;
 }) {
     const whatsappConfirm = site.whatsapp_link
         ? `${site.whatsapp_link}?text=${encodeURIComponent(
-              `Hi Magnetic, this is about booking ${appointment.reference} on ${appointment.when_label}.`,
+              `Hi Magnetic, this is about booking ${appointment.reference} on ${appointment.when_label}.\n\nOpen the booking: ${appointment.url}`,
           )}`
         : null;
 
@@ -36,14 +38,14 @@ export default function Booked({
 
             <section className="site-glow">
                 <Container className="py-16 text-center sm:py-24">
-                    <span className="bg-go/15 text-go animate-in zoom-in mx-auto mb-7 flex size-16 items-center justify-center rounded-full duration-500">
+                    <span className="mx-auto mb-7 flex size-16 animate-in items-center justify-center rounded-full bg-go/15 text-go duration-500 zoom-in">
                         <Check className="size-8" aria-hidden="true" />
                     </span>
 
                     <h1 className="site-display text-4xl sm:text-5xl">
                         You are in the book.
                     </h1>
-                    <p className="text-smoke mx-auto mt-4 max-w-md leading-relaxed">
+                    <p className="mx-auto mt-4 max-w-md leading-relaxed text-smoke">
                         {appointment.when_label}
                         {appointment.staff?.name
                             ? ` with ${appointment.staff.name}`
@@ -51,9 +53,9 @@ export default function Booked({
                         . Save your reference, it is all we need at the desk.
                     </p>
 
-                    <p className="site-panel bg-panel-alt mx-auto mt-8 inline-flex flex-col items-center px-8 py-5">
+                    <p className="site-panel mx-auto mt-8 inline-flex flex-col items-center bg-panel-alt px-8 py-5">
                         <span className="site-eyebrow">Your reference</span>
-                        <span className="site-display text-gold mt-1 text-3xl tracking-wider">
+                        <span className="site-display mt-1 text-3xl tracking-wider text-gold">
                             {appointment.reference}
                         </span>
                     </p>
@@ -64,14 +66,14 @@ export default function Booked({
                 <div className="site-panel mx-auto max-w-lg divide-y">
                     <div className="flex gap-4 p-5">
                         <Clock
-                            className="text-gold mt-0.5 size-5 shrink-0"
+                            className="mt-0.5 size-5 shrink-0 text-gold"
                             aria-hidden="true"
                         />
                         <div>
                             <p className="font-semibold">
                                 {appointment.when_label}
                             </p>
-                            <p className="text-smoke mt-0.5 text-sm">
+                            <p className="mt-0.5 text-sm text-smoke">
                                 About {appointment.duration_minutes} minutes in
                                 the chair
                             </p>
@@ -81,7 +83,7 @@ export default function Booked({
                     {appointment.staff && (
                         <div className="flex gap-4 p-5">
                             <User
-                                className="text-gold mt-0.5 size-5 shrink-0"
+                                className="mt-0.5 size-5 shrink-0 text-gold"
                                 aria-hidden="true"
                             />
                             <div>
@@ -89,7 +91,7 @@ export default function Booked({
                                     {appointment.staff.name}
                                 </p>
                                 {appointment.staff.title && (
-                                    <p className="text-smoke mt-0.5 text-sm">
+                                    <p className="mt-0.5 text-sm text-smoke">
                                         {appointment.staff.title}
                                     </p>
                                 )}
@@ -97,73 +99,74 @@ export default function Booked({
                         </div>
                     )}
 
-                    {appointment.services && appointment.services.length > 0 && (
-                        <div className="flex gap-4 p-5">
-                            <Scissors
-                                className="text-gold mt-0.5 size-5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <div className="min-w-0 flex-1">
-                                <ul className="space-y-1.5">
-                                    {appointment.services.map((line) => (
-                                        <li
-                                            key={line.name}
-                                            className="flex justify-between gap-3 text-sm"
-                                        >
-                                            <span>{line.name}</span>
-                                            <span className="text-smoke tabular-nums">
-                                                {line.price.formatted}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                                {appointment.travel_fee &&
-                                    appointment.travel_fee.cents > 0 && (
-                                        <p className="text-smoke mt-1.5 flex justify-between gap-3 text-sm">
-                                            <span>Travel fee</span>
-                                            <span className="tabular-nums">
-                                                {
-                                                    appointment.travel_fee
-                                                        .formatted
-                                                }
-                                            </span>
-                                        </p>
-                                    )}
-                                <p className="border-bone/8 mt-3 flex justify-between border-t pt-3 font-semibold">
-                                    <span>
-                                        {appointment.house_call
-                                            ? 'Total to pay your barber'
-                                            : 'Total to pay at the counter'}
-                                    </span>
-                                    <span className="text-gold tabular-nums">
-                                        {appointment.total.formatted}
-                                    </span>
-                                </p>
+                    {appointment.services &&
+                        appointment.services.length > 0 && (
+                            <div className="flex gap-4 p-5">
+                                <Scissors
+                                    className="mt-0.5 size-5 shrink-0 text-gold"
+                                    aria-hidden="true"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <ul className="space-y-1.5">
+                                        {appointment.services.map((line) => (
+                                            <li
+                                                key={line.name}
+                                                className="flex justify-between gap-3 text-sm"
+                                            >
+                                                <span>{line.name}</span>
+                                                <span className="text-smoke tabular-nums">
+                                                    {line.price.formatted}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {appointment.travel_fee &&
+                                        appointment.travel_fee.cents > 0 && (
+                                            <p className="mt-1.5 flex justify-between gap-3 text-sm text-smoke">
+                                                <span>Travel fee</span>
+                                                <span className="tabular-nums">
+                                                    {
+                                                        appointment.travel_fee
+                                                            .formatted
+                                                    }
+                                                </span>
+                                            </p>
+                                        )}
+                                    <p className="mt-3 flex justify-between border-t border-bone/8 pt-3 font-semibold">
+                                        <span>
+                                            {appointment.house_call
+                                                ? 'Total to pay your barber'
+                                                : 'Total to pay at the counter'}
+                                        </span>
+                                        <span className="text-gold tabular-nums">
+                                            {appointment.total.formatted}
+                                        </span>
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        )}
 
                     {appointment.house_call && (
                         <div className="flex gap-4 p-5">
                             <Car
-                                className="text-gold mt-0.5 size-5 shrink-0"
+                                className="mt-0.5 size-5 shrink-0 text-gold"
                                 aria-hidden="true"
                             />
                             <div>
                                 <p className="font-semibold">
                                     We are coming to you
                                 </p>
-                                <p className="text-smoke mt-0.5 text-sm">
+                                <p className="mt-0.5 text-sm text-smoke">
                                     {appointment.house_call.address}
                                 </p>
                                 {appointment.house_call.directions_note && (
-                                    <p className="text-smoke mt-1 text-sm italic">
+                                    <p className="mt-1 text-sm text-smoke italic">
                                         {appointment.house_call.directions_note}
                                     </p>
                                 )}
-                                <p className="text-smoke mt-2 text-sm">
+                                <p className="mt-2 text-sm text-smoke">
                                     Travel fee{' '}
-                                    <span className="text-gold font-semibold">
+                                    <span className="font-semibold text-gold">
                                         {
                                             appointment.house_call.travel_fee
                                                 .formatted
@@ -178,14 +181,14 @@ export default function Booked({
                     {!appointment.house_call && appointment.branch && (
                         <div className="flex gap-4 p-5">
                             <MapPin
-                                className="text-gold mt-0.5 size-5 shrink-0"
+                                className="mt-0.5 size-5 shrink-0 text-gold"
                                 aria-hidden="true"
                             />
                             <div>
                                 <p className="font-semibold">
                                     {appointment.branch.name}
                                 </p>
-                                <p className="text-smoke mt-0.5 text-sm">
+                                <p className="mt-0.5 text-sm text-smoke">
                                     {appointment.branch.address_line}
                                     <br />
                                     {appointment.branch.area}
@@ -195,7 +198,7 @@ export default function Booked({
                                         href={appointment.branch.map_url}
                                         target="_blank"
                                         rel="noreferrer noopener"
-                                        className="text-gold hover:text-gold-lite mt-2 inline-block text-sm underline underline-offset-4"
+                                        className="mt-2 inline-block text-sm text-gold underline underline-offset-4 hover:text-gold-lite"
                                     >
                                         Get directions
                                     </a>
@@ -208,8 +211,11 @@ export default function Booked({
                 <div className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-3">
                     {whatsappConfirm && (
                         <SiteLink href={whatsappConfirm} external>
-                            <CalendarPlus className="size-4" aria-hidden="true" />
-                            Send it to WhatsApp
+                            <CalendarPlus
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            Share on WhatsApp
                         </SiteLink>
                     )}
                     <SiteLink href="/" variant="outline">
@@ -217,7 +223,23 @@ export default function Booked({
                     </SiteLink>
                 </div>
 
-                <p className="text-smoke mx-auto mt-8 max-w-lg text-center text-xs leading-relaxed">
+                {canCreateAccount && (
+                    <div className="site-panel mx-auto mt-8 max-w-lg p-6 text-center">
+                        <h2 className="site-display text-xl">
+                            Keep track of it
+                        </h2>
+                        <p className="mt-2 text-sm leading-relaxed text-smoke">
+                            We opened an account from this booking. Add a
+                            password and you can see your visits and points any
+                            time. You never need one to book.
+                        </p>
+                        <SiteLink href="/register" className="mt-5">
+                            Create my account
+                        </SiteLink>
+                    </div>
+                )}
+
+                <p className="mx-auto mt-8 max-w-lg text-center text-xs leading-relaxed text-smoke">
                     Need to change or cancel? Message us on WhatsApp with your
                     reference. Automatic reminders arrive once messaging is
                     switched on.

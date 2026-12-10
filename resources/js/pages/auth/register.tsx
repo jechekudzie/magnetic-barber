@@ -8,7 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/register';
 
-export default function Register() {
+type Props = {
+    /** The name and number from a booking made just before, if any. */
+    prefill?: { name: string; phone: string } | null;
+};
+
+export default function Register({ prefill }: Props) {
     return (
         <>
             <Head title="Create an account" />
@@ -30,6 +35,7 @@ export default function Register() {
                                 autoFocus
                                 tabIndex={1}
                                 autoComplete="name"
+                                defaultValue={prefill?.name}
                                 placeholder="Your name"
                             />
                             <InputError message={errors.name} />
@@ -38,11 +44,11 @@ export default function Register() {
                         <div className="grid gap-2">
                             <Label htmlFor="phone">Mobile number</Label>
                             {/*
-                              * The phone number is the account. A booking may
-                              * already have opened one on this number with no
-                              * password — registering simply adds the password,
-                              * so the person's visits and points carry over.
-                              */}
+                             * The phone number is the account. A booking may
+                             * already have opened one on this number with no
+                             * password — registering simply adds the password,
+                             * so the person's visits and points carry over.
+                             */}
                             <Input
                                 id="phone"
                                 type="tel"
@@ -50,6 +56,7 @@ export default function Register() {
                                 required
                                 tabIndex={2}
                                 autoComplete="tel"
+                                defaultValue={prefill?.phone}
                                 placeholder="078 187 9820"
                             />
                             <InputError message={errors.phone} />
@@ -97,7 +104,7 @@ export default function Register() {
                             Create account
                         </Button>
 
-                        <p className="text-muted-foreground text-center text-sm">
+                        <p className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink href="/login" tabIndex={6}>
                                 Log in
@@ -112,5 +119,6 @@ export default function Register() {
 
 Register.layout = {
     title: 'Create your account',
-    description: 'For seeing your visits and points — booking only needs your number',
+    description:
+        'For seeing your visits and points — booking only needs your number',
 };

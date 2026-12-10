@@ -21,6 +21,9 @@ class AppointmentResource extends JsonResource
         return [
             'id' => $this->ulid,
             'reference' => $this->reference,
+            // The booking's own page. The ulid in it is the secret, so it is
+            // safe to put in a WhatsApp message to the shop.
+            'url' => route('booking.confirmed', ['appointment' => $this->ulid]),
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'type' => $this->type->value,

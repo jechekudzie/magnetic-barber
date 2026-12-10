@@ -39,6 +39,8 @@ export type ClientLookup = {
 export type Appointment = {
     id: string;
     reference: string;
+    /** The booking's own page, safe to put in a WhatsApp message to the shop. */
+    url: string;
     status: string;
     status_label: string;
     type: string;

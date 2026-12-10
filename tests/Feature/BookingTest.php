@@ -191,6 +191,44 @@ it('books end to end through the site and lands on the confirmation', function (
             ->where('appointment.reference', $appointment->reference));
 });
 
+it('offers a guest an account from their confirmation, and opens the form filled in', function () {
+    $this->post('/book', [
+        'type' => 'scheduled',
+        'name' => 'Tendai Moyo',
+        'phone' => '0781879820',
+        'service_ids' => [$this->service->ulid],
+        'staff' => $this->barber->ulid,
+        'start' => $this->slot->toIso8601String(),
+    ]);
+
+    $appointment = Appointment::firstOrFail();
+
+    $this->get("/booked/{$appointment->ulid}")
+        ->assertInertia(fn ($page) => $page->where('canCreateAccount', true));
+
+    // The number rides in the session, never in a link.
+    $this->get('/register')
+        ->assertInertia(fn ($page) => $page
+            ->where('prefill.name', 'Tendai Moyo')
+            ->where('prefill.phone', '0781879820'));
+});
+
+it('does not ask somebody who already has an account to make one', function () {
+    $appointment = $this->booking->book($this->branch, bookingPayload());
+    $appointment->client->forceFill(['password' => 'already-set-pass'])->save();
+
+    $this->get("/booked/{$appointment->ulid}")
+        ->assertInertia(fn ($page) => $page->where('canCreateAccount', false));
+});
+
+it('does not ask a client who is already signed in', function () {
+    $appointment = $this->booking->book($this->branch, bookingPayload());
+
+    $this->actingAs($appointment->client)
+        ->get("/booked/{$appointment->ulid}")
+        ->assertInertia(fn ($page) => $page->where('canCreateAccount', false));
+});
+
 it('rejects a booking with a number that is not a Zimbabwean mobile', function () {
     $this->post('/book', [
         'type' => 'scheduled',

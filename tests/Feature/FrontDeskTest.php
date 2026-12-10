@@ -257,3 +257,39 @@ it('records who started the cut', function () {
 
     expect($appointment->refresh()->started_by)->toBe($this->taps->id);
 });
+
+/* --------------------------------------------- the link in a WhatsApp message */
+
+it('puts a link to the booking itself on the booking', function () {
+    $appointment = deskBooking($this->taps);
+
+    $this->get("/booked/{$appointment->ulid}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('appointment.url', url("/booked/{$appointment->ulid}")));
+});
+
+it('takes the desk straight to the booking when staff open a client\'s link', function () {
+    $appointment = deskBooking($this->taps);
+
+    $this->actingAs($this->girl)
+        ->get("/booked/{$appointment->ulid}")
+        ->assertRedirect(route('admin.desk', ['search' => $appointment->reference]));
+});
+
+it('shows the confirmation slip to a client who opens their own link', function () {
+    $appointment = deskBooking($this->taps);
+
+    $this->get("/booked/{$appointment->ulid}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('site/booked'));
+});
+
+it('finds the booking on the desk from the reference in the link', function () {
+    $appointment = deskBooking($this->taps);
+
+    $this->actingAs($this->girl)
+        ->get('/admin/desk?search='.$appointment->reference)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('search', $appointment->reference));
+});
