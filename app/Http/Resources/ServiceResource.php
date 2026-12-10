@@ -36,6 +36,8 @@ class ServiceResource extends JsonResource
             'patch_test_lead_hours' => $this->patch_test_lead_hours,
             'is_skin_service' => $this->is_skin_service,
             'is_house_call_eligible' => $this->is_house_call_eligible,
+            // On the house-call card only, not the shop price list.
+            'is_house_call_only' => $this->house_call_only,
             'is_featured' => $this->is_featured,
             'category' => new ServiceCategoryResource($this->whenLoaded('category')),
         ];

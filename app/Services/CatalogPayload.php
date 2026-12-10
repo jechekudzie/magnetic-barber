@@ -72,6 +72,22 @@ final class CatalogPayload
     }
 
     /**
+     * The house-call card for one branch: its own lines and prices, grouped
+     * by category, kept apart from the shop price list.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function houseCallMenu(Branch $branch): array
+    {
+        return $this->cache->remember(
+            "payload:housecalls:{$branch->id}",
+            fn (): array => ResourcePayload::flatten(ServiceCategoryResource::collection(
+                $this->catalog->priceListFor($branch, houseCall: true)
+            ))
+        );
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function featuredServices(Branch $branch, int $limit = 6): array

@@ -10,7 +10,11 @@ import type { Audience, ServiceCategory, SiteShared } from '@/types/catalog';
 type ServicesProps = {
     site: SiteShared;
     categories: ServiceCategory[];
+    /** The house-call card: its own menu and prices, all in. */
+    houseCallCategories: ServiceCategory[];
 };
+
+type CardKey = Audience | 'house';
 
 /**
  * The shop hands out two cards, and they charge differently for the same job
@@ -18,15 +22,43 @@ type ServicesProps = {
  * therefore wrong rather than merely long: it shows two dyes at two prices
  * with nothing to say which is yours. The app splits them the same way.
  */
-const CARDS: Array<{ key: Audience; label: string }> = [
+const CARDS: Array<{ key: CardKey; label: string }> = [
     { key: 'men', label: "Men's" },
     { key: 'women', label: 'Ladies' },
 ];
 
-export default function Services({ site, categories }: ServicesProps) {
-    const [card, setCard] = useState<Audience>('men');
+/**
+ * The house-call card is a third menu, not a surcharge on the other two:
+ * a standard cut is $40 at the door, and it prices kids' combinations the
+ * shop card does not have. It reads Men, Ladies, Kids like the printed card.
+ */
+const HOUSE_GROUPS: Array<{ key: Audience; label: string }> = [
+    { key: 'men', label: 'Men' },
+    { key: 'women', label: 'Ladies' },
+    { key: 'kids', label: 'Kids' },
+];
+
+export default function Services({
+    site,
+    categories,
+    houseCallCategories,
+}: ServicesProps) {
+    const [card, setCard] = useState<CardKey>('men');
     const [active, setActive] = useState<string>('all');
     const branch = site.branch;
+
+    const cards =
+        houseCallCategories.length > 0
+            ? [...CARDS, { key: 'house' as const, label: 'House calls' }]
+            : CARDS;
+    const onHouseCard = card === 'house';
+
+    const houseGroups = HOUSE_GROUPS.map((group) => ({
+        ...group,
+        services: houseCallCategories
+            .flatMap((category) => category.services ?? [])
+            .filter((service) => service.audience === group.key),
+    })).filter((group) => group.services.length > 0);
 
     // The chosen card, anything priced the same on both, and the kids cut,
     // which the shop prints on the men's card.
@@ -89,9 +121,9 @@ export default function Services({ site, categories }: ServicesProps) {
                     <div
                         role="tablist"
                         aria-label="Price card"
-                        className="mb-8 flex max-w-xs rounded-full border border-bone/8 bg-panel p-1"
+                        className="mb-8 flex max-w-md rounded-full border border-bone/8 bg-panel p-1"
                     >
-                        {CARDS.map((option) => (
+                        {cards.map((option) => (
                             <button
                                 key={option.key}
                                 type="button"
@@ -113,48 +145,75 @@ export default function Services({ site, categories }: ServicesProps) {
                         ))}
                     </div>
 
-                    <div className="-mx-5 mb-10 scrollbar-none flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-                        <FilterChip
-                            label="Everything"
-                            active={active === 'all'}
-                            onClick={() => setActive('all')}
-                        />
-                        {forCard.map((category) => (
-                            <FilterChip
-                                key={category.slug}
-                                label={category.name}
-                                active={active === category.slug}
-                                onClick={() => setActive(category.slug)}
-                            />
-                        ))}
-                    </div>
-
-                    <div className="space-y-12">
-                        {visible.map((category) => (
-                            <div key={category.slug}>
-                                <div className="mb-5">
-                                    <h2 className="site-display text-2xl sm:text-3xl">
-                                        {category.name}
+                    {onHouseCard ? (
+                        <div className="space-y-12">
+                            <p className="max-w-xl text-smoke">
+                                We come to you. These prices are all in: the
+                                trip is included, so what you see is what you
+                                pay.
+                            </p>
+                            {houseGroups.map((group) => (
+                                <div key={group.key}>
+                                    <h2 className="site-display mb-5 text-2xl sm:text-3xl">
+                                        {group.label}
                                     </h2>
-                                    {category.tagline && (
-                                        <p className="mt-1.5 text-sm text-smoke">
-                                            {category.tagline}
-                                        </p>
-                                    )}
-                                </div>
-                                <ul className="site-panel px-5 sm:px-7">
-                                    {(category.services ?? []).map(
-                                        (service) => (
+                                    <ul className="site-panel px-5 sm:px-7">
+                                        {group.services.map((service) => (
                                             <PriceRow
                                                 key={service.slug}
                                                 service={service}
                                             />
-                                        ),
-                                    )}
-                                </ul>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="-mx-5 mb-10 scrollbar-none flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+                                <FilterChip
+                                    label="Everything"
+                                    active={active === 'all'}
+                                    onClick={() => setActive('all')}
+                                />
+                                {forCard.map((category) => (
+                                    <FilterChip
+                                        key={category.slug}
+                                        label={category.name}
+                                        active={active === category.slug}
+                                        onClick={() => setActive(category.slug)}
+                                    />
+                                ))}
                             </div>
-                        ))}
-                    </div>
+
+                            <div className="space-y-12">
+                                {visible.map((category) => (
+                                    <div key={category.slug}>
+                                        <div className="mb-5">
+                                            <h2 className="site-display text-2xl sm:text-3xl">
+                                                {category.name}
+                                            </h2>
+                                            {category.tagline && (
+                                                <p className="mt-1.5 text-sm text-smoke">
+                                                    {category.tagline}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <ul className="site-panel px-5 sm:px-7">
+                                            {(category.services ?? []).map(
+                                                (service) => (
+                                                    <PriceRow
+                                                        key={service.slug}
+                                                        service={service}
+                                                    />
+                                                ),
+                                            )}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
 
                     <div className="site-panel mt-12 flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                         <div>

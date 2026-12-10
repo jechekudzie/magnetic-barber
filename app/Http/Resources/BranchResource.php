@@ -48,6 +48,8 @@ class BranchResource extends JsonResource
             'chair_count' => $this->chair_count,
             'house_call_enabled' => $this->house_call_enabled,
             'house_call_radius_km' => $this->house_call_radius_km,
+            // 0 unless the branch charges for the trip on top of the card.
+            'house_call_fee_cents' => $this->house_call_fee_cents,
         ];
     }
 }

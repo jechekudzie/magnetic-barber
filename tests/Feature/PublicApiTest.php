@@ -33,6 +33,36 @@ it('serves a price list carrying the money shape both clients expect', function 
         ->assertJsonPath('meta.branch.slug', $branch->slug);
 });
 
+it('serves the house-call card apart from the shop price list', function () {
+    $branch = Branch::factory()->create(['house_call_enabled' => true]);
+    $shop = Service::factory()->create(['name' => 'Standard Haircut']);
+    $house = Service::factory()->create(['name' => 'House Call Haircut', 'house_call_only' => true]);
+    $branch->services()->attach($shop, ['price_cents' => 1000, 'currency' => 'USD', 'is_active' => true]);
+    $branch->services()->attach($house, ['price_cents' => 4000, 'currency' => 'USD', 'is_active' => true]);
+
+    $this->getJson("/api/v1/branches/{$branch->slug}/services")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.0.services')
+        ->assertJsonPath('data.0.services.0.name', 'Standard Haircut');
+
+    $this->getJson("/api/v1/branches/{$branch->slug}/house-call-services")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.0.services')
+        ->assertJsonPath('data.0.services.0.name', 'House Call Haircut')
+        ->assertJsonPath('data.0.services.0.price.formatted', '$40')
+        ->assertJsonPath('data.0.services.0.is_house_call_only', true);
+});
+
+it('serves no house-call card for a branch that does not travel', function () {
+    $branch = Branch::factory()->create(['house_call_enabled' => false]);
+    $house = Service::factory()->create(['house_call_only' => true]);
+    $branch->services()->attach($house, ['price_cents' => 4000, 'currency' => 'USD', 'is_active' => true]);
+
+    $this->getJson("/api/v1/branches/{$branch->slug}/house-call-services")
+        ->assertOk()
+        ->assertJsonPath('data', []);
+});
+
 it('filters the gallery by gender and keeps unisex in every list', function () {
     Style::factory()->create(['gender_tag' => 'men', 'code' => '01']);
     Style::factory()->create(['gender_tag' => 'women', 'code' => '02']);

@@ -55,6 +55,54 @@ it('sells every line on the price cards at the printed price', function (string 
         ->and($service->priceIsFromForLoadedBranch())->toBe($isFrom);
 })->with('price cards');
 
+/**
+ * The house-call card, line for line. It is its own menu with its own
+ * prices, so a change here must be a change to the printed card.
+ */
+dataset('house call card', [
+    'men: Standard $40' => ['house-call-haircut', 4000, false],
+    'men: + Dye $40' => ['house-call-haircut-and-dye', 4000, false],
+    'men: + Curls $45' => ['house-call-haircut-and-curls', 4500, false],
+    'men: + Facial $50' => ['house-call-haircut-and-facial', 5000, false],
+    'men: + Tint from $50' => ['house-call-haircut-and-tint', 5000, true],
+    'ladies: Cut + Dye $45' => ['house-call-ladies-haircut-and-dye', 4500, false],
+    'ladies: + Curls $50' => ['house-call-ladies-haircut-and-curls', 5000, false],
+    'ladies: + Facial $55' => ['house-call-ladies-haircut-and-facial', 5500, false],
+    'ladies: + Tint from $60' => ['house-call-ladies-haircut-and-tint', 6000, true],
+    'kids: Standard $30' => ['house-call-kids-haircut', 3000, false],
+    'kids: + Dye $30' => ['house-call-kids-haircut-and-dye', 3000, false],
+    'kids: + Curls $35' => ['house-call-kids-haircut-and-curls', 3500, false],
+    'kids: + Facial $40' => ['house-call-kids-haircut-and-facial', 4000, false],
+    'kids: + Tint from $50' => ['house-call-kids-haircut-and-tint', 5000, true],
+]);
+
+it('sells every line on the house-call card at the printed price', function (string $slug, int $cents, bool $isFrom) {
+    $service = $this->branch->services()
+        ->where('services.slug', $slug)
+        ->where('services.house_call_only', true)
+        ->wherePivot('is_active', true)
+        ->first();
+
+    expect($service)->not->toBeNull("{$slug} is not on the house-call card")
+        ->and($service->priceForLoadedBranch()->cents)->toBe($cents)
+        ->and($service->priceIsFromForLoadedBranch())->toBe($isFrom);
+})->with('house call card');
+
+it('keeps the house-call card off the shop price list and the shop list off the card', function () {
+    $catalog = app(CatalogService::class);
+    $slugs = fn ($categories) => $categories
+        ->flatMap(fn ($category) => $category->services->pluck('slug'))
+        ->all();
+
+    $shop = $slugs($catalog->priceListFor($this->branch));
+    $card = $slugs($catalog->priceListFor($this->branch, houseCall: true));
+
+    expect($shop)->not->toContain('house-call-haircut')
+        ->and($card)->toHaveCount(14)
+        ->and($card)->each->toStartWith('house-call-')
+        ->and(array_intersect($shop, $card))->toBe([]);
+});
+
 it('charges men and ladies differently for a dye, which is why they are two services', function () {
     $mens = $this->branch->services()->where('services.slug', 'haircut-and-dye')->first();
     $ladies = $this->branch->services()->where('services.slug', 'ladies-haircut-and-dye')->first();
@@ -65,6 +113,7 @@ it('charges men and ladies differently for a dye, which is why they are two serv
 
 it('quotes the tint as a starting figure and everything else as final', function () {
     $fromPriced = $this->branch->services()
+        ->where('services.house_call_only', false)
         ->wherePivot('is_from_price', true)
         ->pluck('services.slug')
         ->sort()
@@ -114,12 +163,14 @@ it('retires an off card service rather than deleting it, so old bookings can sti
 it('runs twice without duplicating or losing the menu', function () {
     $this->seed(CatalogSeeder::class);
 
-    expect(Service::count())->toBe(12)
-        ->and($this->branch->services()->wherePivot('is_active', true)->count())->toBe(12);
+    expect(Service::where('house_call_only', false)->count())->toBe(12)
+        ->and(Service::where('house_call_only', true)->count())->toBe(14)
+        ->and($this->branch->services()->wherePivot('is_active', true)->count())->toBe(26);
 });
 
 it('tags every line with the card it is printed on', function () {
     $byAudience = Service::query()
+        ->where('house_call_only', false)
         ->get()
         ->groupBy(fn (Service $service): string => $service->audience->value)
         ->map(fn ($group) => $group->pluck('slug')->sort()->values()->all());
@@ -144,11 +195,12 @@ it('tags every line with the card it is printed on', function () {
 
 it('puts seven lines on the mens card and six on the ladies, as printed', function () {
     $onCard = fn (string $card): int => Service::query()
+        ->where('house_call_only', false)
         ->whereIn('audience', [$card, 'unisex'])
         ->count();
 
     // The men's card also carries the kids cut.
-    expect($onCard('men') + Service::where('audience', 'kids')->count())->toBe(7)
+    expect($onCard('men') + Service::where('house_call_only', false)->where('audience', 'kids')->count())->toBe(7)
         ->and($onCard('women'))->toBe(6);
 });
 

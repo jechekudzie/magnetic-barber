@@ -14,6 +14,9 @@ class ServiceController extends SiteController
         return inertia('site/services', [
             'site' => $this->shared($branch),
             'categories' => $branch === null ? [] : $this->payload->priceList($branch),
+            'houseCallCategories' => $branch?->house_call_enabled
+                ? $this->payload->houseCallMenu($branch)
+                : [],
         ]);
     }
 }

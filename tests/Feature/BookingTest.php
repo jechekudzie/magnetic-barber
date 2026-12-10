@@ -220,11 +220,31 @@ it('never exposes a sequential service id to the booking form', function () {
 
 /* ---------------------------------------------------------------- house calls */
 
-it('books a house call with an address and a travel fee', function () {
-    $this->branch->update(['house_call_enabled' => true, 'house_call_fee_cents' => 500]);
+/** A line off the house-call card, priced as printed there: all in. */
+function houseCallService(int $cents = 4000): Service
+{
+    $service = Service::factory()->create([
+        'house_call_only' => true,
+        'default_duration_minutes' => 45,
+        'buffer_minutes' => 0,
+    ]);
+
+    test()->branch->services()->attach($service, [
+        'price_cents' => $cents,
+        'currency' => 'USD',
+        'duration_minutes' => 45,
+        'is_active' => true,
+    ]);
+
+    return $service;
+}
+
+it('books a house call at the card price, with an address and no extra travel fee', function () {
+    $this->branch->update(['house_call_enabled' => true, 'house_call_fee_cents' => 0]);
     $this->barber->staffProfile->update(['accepts_house_calls' => true]);
 
     $appointment = $this->booking->book($this->branch, bookingPayload([
+        'service_ids' => [houseCallService(4000)->id],
         'type' => AppointmentType::HouseCall,
         'address' => [
             'address_line' => '12 Northolt Drive',
@@ -234,11 +254,42 @@ it('books a house call with an address and a travel fee', function () {
     ]));
 
     expect($appointment->isHouseCall())->toBeTrue()
-        ->and($appointment->travel_fee_cents)->toBe(500)
-        // Service is $12, travel is $5.
-        ->and($appointment->total_cents)->toBe(1700)
+        ->and($appointment->travel_fee_cents)->toBe(0)
+        // The card says $40 and that is what is charged: the trip is in it.
+        ->and($appointment->total_cents)->toBe(4000)
         ->and($appointment->houseCall->address_line)->toBe('12 Northolt Drive')
         ->and($appointment->houseCall->directions_note)->toBe('Green gate, second house');
+});
+
+it('still adds a travel fee when a branch has set one', function () {
+    $this->branch->update(['house_call_enabled' => true, 'house_call_fee_cents' => 500]);
+    $this->barber->staffProfile->update(['accepts_house_calls' => true]);
+
+    $appointment = $this->booking->book($this->branch, bookingPayload([
+        'service_ids' => [houseCallService(4000)->id],
+        'type' => AppointmentType::HouseCall,
+        'address' => ['address_line' => '12 Northolt Drive', 'area' => null, 'directions_note' => null],
+    ]));
+
+    expect($appointment->travel_fee_cents)->toBe(500)
+        ->and($appointment->total_cents)->toBe(4500);
+});
+
+it('will not book a shop service as a house call', function () {
+    $this->branch->update(['house_call_enabled' => true]);
+    $this->barber->staffProfile->update(['accepts_house_calls' => true]);
+
+    // $this->service is on the shop price list at $12.
+    expect(fn () => $this->booking->book($this->branch, bookingPayload([
+        'type' => AppointmentType::HouseCall,
+        'address' => ['address_line' => '12 Northolt Drive', 'area' => null, 'directions_note' => null],
+    ])))->toThrow(SlotTakenException::class, 'house-call menu');
+});
+
+it('will not book a house-call service as a shop visit', function () {
+    expect(fn () => $this->booking->book($this->branch, bookingPayload([
+        'service_ids' => [houseCallService()->id],
+    ])))->toThrow(SlotTakenException::class, 'Choose a house call');
 });
 
 it('adds no travel fee to a booking at the shop', function () {
@@ -272,6 +323,7 @@ it('will not assign a house call to a barber who does not travel', function () {
     $this->barber->staffProfile->update(['accepts_house_calls' => false]);
 
     expect(fn () => $this->booking->book($this->branch, bookingPayload([
+        'service_ids' => [houseCallService()->id],
         'type' => AppointmentType::HouseCall,
         'staff_id' => null,
         'address' => ['address_line' => '12 Northolt Drive', 'area' => null, 'directions_note' => null],

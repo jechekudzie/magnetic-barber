@@ -32,12 +32,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $patch_test_lead_hours
  * @property bool $is_skin_service
  * @property bool $is_house_call_eligible
+ * @property bool $house_call_only
  * @property bool $requires_room
  * @property bool $is_featured
  * @property int $sort_order
  * @property bool $is_active
  */
-#[Fillable(['slug', 'service_category_id', 'name', 'description', 'audience', 'default_duration_minutes', 'buffer_minutes', 'requires_patch_test', 'patch_test_lead_hours', 'is_skin_service', 'is_house_call_eligible', 'requires_room', 'is_featured', 'sort_order', 'is_active'])]
+#[Fillable(['slug', 'service_category_id', 'name', 'description', 'audience', 'default_duration_minutes', 'buffer_minutes', 'requires_patch_test', 'patch_test_lead_hours', 'is_skin_service', 'is_house_call_eligible', 'house_call_only', 'requires_room', 'is_featured', 'sort_order', 'is_active'])]
 class Service extends Model
 {
     use HasCatalogSlug;
@@ -62,6 +63,7 @@ class Service extends Model
             'requires_patch_test' => 'boolean',
             'is_skin_service' => 'boolean',
             'is_house_call_eligible' => 'boolean',
+            'house_call_only' => 'boolean',
             'requires_room' => 'boolean',
             'is_featured' => 'boolean',
             'is_active' => 'boolean',

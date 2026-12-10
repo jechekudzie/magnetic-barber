@@ -40,6 +40,9 @@ class BookController extends SiteController
             'preselectedStyle' => $preselected,
             'site' => $this->shared($branch),
             'categories' => $branch === null ? [] : $this->payload->priceList($branch),
+            'houseCallCategories' => $branch?->house_call_enabled
+                ? $this->payload->houseCallMenu($branch)
+                : [],
             'barbers' => $this->payload->team($branch),
             'styles' => $this->payload->styles(),
             // Opening on today is wrong every evening after closing, and an

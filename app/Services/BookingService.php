@@ -102,6 +102,8 @@ final class BookingService
             }
         }
 
+        $this->assertServicesMatchType($branch, $data['service_ids'], $type);
+
         $start = Carbon::parse($data['start'])->utc();
         $duration = $this->availability->requiredMinutes($branch, $data['service_ids']);
 
@@ -222,6 +224,27 @@ final class BookingService
 
             return $appointment->load(['branch', 'staff.staffProfile', 'services', 'client', 'houseCall']);
         });
+    }
+
+    /**
+     * A house call is booked from the house-call card and a shop visit from
+     * the shop price list. They are priced differently, so letting one be
+     * booked from the other's menu would charge the wrong figure.
+     *
+     * @param  list<int>  $serviceIds
+     */
+    private function assertServicesMatchType(Branch $branch, array $serviceIds, AppointmentType $type): void
+    {
+        $wrongMenu = $branch->services()
+            ->whereIn('services.id', $serviceIds)
+            ->where('services.house_call_only', $type !== AppointmentType::HouseCall)
+            ->exists();
+
+        if ($wrongMenu) {
+            throw new SlotTakenException($type === AppointmentType::HouseCall
+                ? 'A house call is booked from the house-call menu.'
+                : 'That is a house-call service. Choose a house call to book it.');
+        }
     }
 
     /**

@@ -20,10 +20,12 @@ use Illuminate\Support\Str;
  * client. The only shared line is the Deep Clean & LED Therapy Facial, which
  * is $10 on both cards and is genuinely the same treatment.
  *
- * There is deliberately no "House Calls" category: the client chooses house
- * call or shop at the start of the booking, and any service flagged
- * is_house_call_eligible can be delivered either way. Duplicating the cuts as
- * separate house call products would mean maintaining two prices for one job.
+ * The house-call card is a third menu, with its own prices: a standard cut is
+ * $40 at the door, not the shop's $10 plus a fee, and it carries kids'
+ * combinations the shop card has never had. Its lines are services flagged
+ * house_call_only in their own "House Calls" category. The shop price list
+ * leaves them out and a client sees them only when they choose a house call.
+ * The card's prices are all-in, so there is no separate travel fee on top.
  */
 class CatalogSeeder extends Seeder
 {
@@ -73,6 +75,28 @@ class CatalogSeeder extends Seeder
                 ['name' => 'Eyebrow Shaping and Mini Facial', 'for' => GenderTag::Women, 'price' => 10, 'minutes' => 30, 'skin' => true, 'description' => 'Ladies. Brows shaped, followed by a mini facial.'],
             ],
         ],
+        [
+            'name' => 'House Calls',
+            'tagline' => 'We come to you. The house-call card, all in.',
+            'icon' => 'house',
+            'description' => 'Cuts, colour, curls and facials at your door. Prices include the trip.',
+            'services' => [
+                ['name' => 'House Call Haircut', 'for' => GenderTag::Men, 'price' => 40, 'minutes' => 45, 'house' => true, 'description' => 'Men. A standard haircut, at your door.'],
+                ['name' => 'House Call Haircut and Dye', 'for' => GenderTag::Men, 'price' => 40, 'minutes' => 60, 'house' => true, 'description' => 'Men. Cut and dye, at your door.'],
+                ['name' => 'House Call Haircut and Curls', 'for' => GenderTag::Men, 'price' => 45, 'minutes' => 90, 'house' => true, 'description' => 'Men. Cut, then curls put in and set, at your door.'],
+                ['name' => 'House Call Haircut and Facial', 'for' => GenderTag::Men, 'price' => 50, 'minutes' => 75, 'house' => true, 'description' => 'Men. Cut plus a facial, at your door.'],
+                ['name' => 'House Call Haircut and Tint', 'for' => GenderTag::Men, 'price' => 50, 'minutes' => 90, 'from' => true, 'house' => true, 'description' => 'Men. From $50, depending with colour. The final price is confirmed on the day.'],
+                ['name' => 'House Call Ladies Haircut and Dye', 'for' => GenderTag::Women, 'price' => 45, 'minutes' => 75, 'house' => true, 'description' => 'Ladies. Cut and dye, at your door.'],
+                ['name' => 'House Call Ladies Haircut and Curls', 'for' => GenderTag::Women, 'price' => 50, 'minutes' => 90, 'house' => true, 'description' => 'Ladies. Cut with curls, at your door.'],
+                ['name' => 'House Call Ladies Haircut and Facial', 'for' => GenderTag::Women, 'price' => 55, 'minutes' => 90, 'house' => true, 'description' => 'Ladies. Cut plus a facial, at your door.'],
+                ['name' => 'House Call Ladies Haircut and Tint', 'for' => GenderTag::Women, 'price' => 60, 'minutes' => 105, 'from' => true, 'house' => true, 'description' => 'Ladies. From $60, depending with colour. The final price is confirmed on the day.'],
+                ['name' => 'House Call Kids Haircut', 'for' => GenderTag::Kids, 'price' => 30, 'minutes' => 30, 'house' => true, 'description' => 'Under 12. Patient chair, at your door.'],
+                ['name' => 'House Call Kids Haircut and Dye', 'for' => GenderTag::Kids, 'price' => 30, 'minutes' => 45, 'house' => true, 'description' => 'Kids. Cut and dye, at your door.'],
+                ['name' => 'House Call Kids Haircut and Curls', 'for' => GenderTag::Kids, 'price' => 35, 'minutes' => 60, 'house' => true, 'description' => 'Kids. Cut with curls, at your door.'],
+                ['name' => 'House Call Kids Haircut and Facial', 'for' => GenderTag::Kids, 'price' => 40, 'minutes' => 60, 'house' => true, 'description' => 'Kids. Cut plus a facial, at your door.'],
+                ['name' => 'House Call Kids Haircut and Tint', 'for' => GenderTag::Kids, 'price' => 50, 'minutes' => 75, 'from' => true, 'house' => true, 'description' => 'Kids. From $50, depending with colour. The final price is confirmed on the day.'],
+            ],
+        ],
     ];
 
     public function run(): void
@@ -118,7 +142,8 @@ class CatalogSeeder extends Seeder
                         'patch_test_lead_hours' => ($item['patch_test'] ?? false) ? 48 : null,
                         'is_skin_service' => $item['skin'] ?? false,
                         'requires_room' => $item['skin'] ?? false,
-                        'is_house_call_eligible' => ! ($item['skin'] ?? false),
+                        'is_house_call_eligible' => ($item['house'] ?? false) || ! ($item['skin'] ?? false),
+                        'house_call_only' => $item['house'] ?? false,
                         'is_featured' => $item['featured'] ?? false,
                         'sort_order' => $serviceOrder,
                         'is_active' => true,

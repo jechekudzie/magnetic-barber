@@ -54,6 +54,8 @@ import type {
 type BookProps = {
     site: SiteShared;
     categories: ServiceCategory[];
+    /** The house-call card: shown instead of `categories` for a house call. */
+    houseCallCategories: ServiceCategory[];
     barbers: StaffMember[];
     styles: Style[];
     /** First day with a genuinely free slot, worked out server side. */
@@ -88,6 +90,7 @@ const STEPS = [
 export default function Book({
     site,
     categories,
+    houseCallCategories,
     barbers,
     styles,
     firstBookableDate,
@@ -117,13 +120,17 @@ export default function Book({
     const [dateOpen, setDateOpen] = useState(false);
     const [timeOpen, setTimeOpen] = useState(false);
 
-    const index = useMemo(() => serviceIndex(categories), [categories]);
+    // Both menus, so a selection can be summarised whichever mode it was
+    // made in.
+    const index = useMemo(
+        () => serviceIndex([...categories, ...houseCallCategories]),
+        [categories, houseCallCategories],
+    );
     const selection = useMemo(
         () => summarise(selected, index),
         [selected, index],
     );
 
-    // A house call can only be for services that can leave the building.
     /*
      * Which printed card the client is on.
      *
@@ -146,20 +153,25 @@ export default function Book({
             card === null ||
             service.audience === card ||
             service.audience === 'unisex' ||
-            (service.audience === 'kids' && card === 'men');
+            // A parent booking a house call for a child is on either card.
+            (service.audience === 'kids' &&
+                (card === 'men' || mode === 'house_call'));
 
-        return categories
+        // A house call is booked from the house-call card, with its own
+        // prices, never from the shop list.
+        const menu = mode === 'house_call' ? houseCallCategories : categories;
+
+        return menu
             .map((category) => ({
                 ...category,
-                services: (category.services ?? []).filter(
-                    (service) =>
-                        onThisCard(service) &&
-                        (mode === 'scheduled' ||
-                            service.is_house_call_eligible),
-                ),
+                services: (category.services ?? []).filter(onThisCard),
             }))
             .filter((category) => category.services.length > 0);
-    }, [categories, mode, card]);
+    }, [categories, houseCallCategories, mode, card]);
+
+    // Normally nothing: the house-call card's prices already include the trip.
+    const travelFeeCents =
+        mode === 'house_call' ? (branch?.house_call_fee_cents ?? 0) : 0;
 
     const bookable = barbers.filter(
         (barber) =>
@@ -425,7 +437,7 @@ export default function Book({
                                 <StepHeading
                                     icon={MapPin}
                                     title="Where do you want the cut?"
-                                    lede="Same barbers, same prices either way."
+                                    lede="Same barbers either way. House calls have their own price card."
                                 />
 
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -434,6 +446,8 @@ export default function Book({
                                         onClick={() => {
                                             setMode('scheduled');
                                             setSlot(null);
+                                            // The two menus are priced apart.
+                                            setSelected([]);
                                         }}
                                         icon={DoorOpen}
                                         title="At the shop"
@@ -461,7 +475,7 @@ export default function Book({
                                             branch.house_call_radius_km
                                                 ? `We travel up to ${branch.house_call_radius_km} km`
                                                 : 'We travel to you',
-                                            'Travel fee shown before you confirm',
+                                            'House-call prices, trip included',
                                             'Only barbers who travel are offered',
                                         ]}
                                     />
@@ -1274,13 +1288,16 @@ export default function Book({
                                                 </span>
                                             </li>
                                         ))}
-                                        {mode === 'house_call' && (
+                                        {travelFeeCents > 0 && (
                                             <li className="flex justify-between gap-3 text-sm">
                                                 <span className="text-bone/85">
                                                     Travel fee
                                                 </span>
-                                                <span className="shrink-0 text-smoke">
-                                                    added at confirmation
+                                                <span className="shrink-0 text-smoke tabular-nums">
+                                                    {formatCents(
+                                                        travelFeeCents,
+                                                        selection.currency,
+                                                    )}
                                                 </span>
                                             </li>
                                         )}
@@ -1290,13 +1307,11 @@ export default function Book({
 
                             <div className="mt-4 flex items-baseline justify-between border-t border-bone/8 pt-4">
                                 <span className="text-sm font-medium">
-                                    {mode === 'house_call'
-                                        ? 'Services'
-                                        : 'Total'}
+                                    Total
                                 </span>
                                 <span className="site-display text-2xl text-gold tabular-nums">
                                     {formatCents(
-                                        selection.totalCents,
+                                        selection.totalCents + travelFeeCents,
                                         selection.currency,
                                     )}
                                 </span>

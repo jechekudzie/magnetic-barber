@@ -21,9 +21,12 @@ final class CatalogService
      * Categories with the services that branch actually sells, each carrying
      * that branch's price on the pivot.
      *
+     * The shop price list and the house-call card are separate menus: pass
+     * $houseCall to read the card instead of the shop's own list.
+     *
      * @return Collection<int, ServiceCategory>
      */
-    public function priceListFor(Branch $branch): Collection
+    public function priceListFor(Branch $branch, bool $houseCall = false): Collection
     {
         return ServiceCategory::query()
             ->active()
@@ -32,6 +35,7 @@ final class CatalogService
                 'services' => fn ($query) => $query
                     ->active()
                     ->ordered()
+                    ->where('house_call_only', $houseCall)
                     ->whereHas('branches', fn ($q) => $q
                         ->whereKey($branch->id)
                         ->where('branch_service.is_active', true))
@@ -85,6 +89,7 @@ final class CatalogService
     {
         $query = fn (?string $slug) => $branch->services()
             ->wherePivot('is_active', true)
+            ->where('services.house_call_only', false)
             ->where('branch_service.price_cents', '>', 0)
             ->when($slug !== null, fn ($q) => $q->whereHas(
                 'category',
@@ -107,6 +112,7 @@ final class CatalogService
         return Service::query()
             ->active()
             ->ordered()
+            ->where('house_call_only', false)
             ->whereHas('branches', fn ($q) => $q
                 ->whereKey($branch->id)
                 ->where('branch_service.is_active', true))

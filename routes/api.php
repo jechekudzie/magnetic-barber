@@ -39,6 +39,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
     Route::get('branches/{branch}', [BranchController::class, 'show'])->name('branches.show');
     Route::get('branches/{branch}/services', [BranchController::class, 'services'])->name('branches.services');
+    Route::get('branches/{branch}/house-call-services', [BranchController::class, 'houseCallServices'])->name('branches.house-call-services');
 
     Route::get('service-categories', [CatalogController::class, 'categories'])->name('service-categories.index');
     Route::get('plans', [CatalogController::class, 'plans'])->name('plans.index');

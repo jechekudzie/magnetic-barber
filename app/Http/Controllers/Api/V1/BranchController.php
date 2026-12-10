@@ -38,4 +38,16 @@ class BranchController extends Controller
             ],
         ]);
     }
+
+    /**
+     * The house-call card: its own menu and prices, all in. Empty when the
+     * branch does not do house calls.
+     */
+    public function houseCallServices(Branch $branch): JsonResponse
+    {
+        return response()->json([
+            'data' => $branch->house_call_enabled ? $this->payload->houseCallMenu($branch) : [],
+            'meta' => ['currency' => config('magnetic.default_currency')],
+        ]);
+    }
 }

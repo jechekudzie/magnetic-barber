@@ -43,7 +43,7 @@ class BranchSeeder extends Seeder
                 'chair_count' => 8,
                 'house_call_enabled' => true,
                 'house_call_radius_km' => 25,
-                'house_call_fee_cents' => 500,
+                'house_call_fee_cents' => 0,
                 // Narrower than the shop: the barber has to travel there and back.
                 'house_call_opens_at' => '09:00',
                 'house_call_closes_at' => '17:00',
